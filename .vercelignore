@@ -1,0 +1,3 @@
+# Build inputs. The deployed HTML is generated from these and committed to the
+# repo root, so the sources themselves do not need to be served.
+src/
