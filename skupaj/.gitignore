@@ -41,3 +41,7 @@ yarn-error.*
 /android
 
 .env
+
+# Lokalno stanje Supabase CLI
+supabase/.branches/
+supabase/.temp/
