@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { Platform } from 'react-native';
 import { CalendarIcon, ChildrenIcon, MessageIcon, MoreIcon, WalletIcon } from '@/components/icons';
 import { useApp } from '@/lib/app-state';
 import { colors } from '@/lib/theme';
@@ -12,7 +13,11 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.faint,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          ...(Platform.OS === 'web' ? { height: 64, paddingTop: 6, paddingBottom: 8 } : {}),
+        },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >

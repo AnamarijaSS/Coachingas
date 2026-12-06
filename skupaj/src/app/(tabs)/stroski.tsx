@@ -111,7 +111,7 @@ export default function Stroski() {
         return (
           <Card key={e.id}>
             <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-              <View style={{ flexShrink: 1 }}>
+              <View style={{ flex: 1 }}>
                 <P>{e.description}</P>
                 <P small muted>
                   {[child, cat, formatDay(e.expense_date), `plačal(a) ${memberName(e.paid_by)}`, `delež ${e.payer_share_pct} / ${100 - e.payer_share_pct}`]
@@ -119,7 +119,7 @@ export default function Stroski() {
                     .join(' · ')}
                 </P>
               </View>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: colors.ink }}>{formatEur(e.amount_cents)}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '600', color: colors.ink, flexShrink: 0 }}>{formatEur(e.amount_cents)}</Text>
             </Row>
             <Row style={{ justifyContent: 'space-between' }}>
               <Badge label={status.label} tone={status.tone} />

@@ -42,9 +42,12 @@ export default function Sporocila() {
     if (unread.length) await supabase.rpc('mark_read', { p_ids: unread.map((m) => m.id) });
   }, [family, userId]);
 
+  // Ob odprtju zaslona naloži in nato vsakih 15 s osveži, če povezava v živo zataji.
   useFocusEffect(
     useCallback(() => {
       load();
+      const t = setInterval(load, 15000);
+      return () => clearInterval(t);
     }, [load]),
   );
 

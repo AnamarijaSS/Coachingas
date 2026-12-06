@@ -670,7 +670,7 @@ create policy invitations_delete on public.invitations for delete to authenticat
 do $$
 declare t text;
 begin
-  foreach t in array array['children','child_health','medications','contacts','packing_items','custody_schedules','custody_overrides','events'] loop
+  foreach t in array array['children','child_health','medications','contacts','packing_items','custody_schedules','events'] loop
     execute format('create policy %1$s_read on public.%1$s for select to authenticated using (public.is_member(family_id))', t);
     execute format('create policy %1$s_insert on public.%1$s for insert to authenticated with check (public.can_write(family_id))', t);
     execute format('create policy %1$s_update on public.%1$s for update to authenticated using (public.can_write(family_id)) with check (public.can_write(family_id))', t);
@@ -678,10 +678,13 @@ begin
   end loop;
 end $$;
 
+-- Zamenjani dnevi nastanejo samo s sprejeto prošnjo (decide_swap), nikoli neposredno.
+create policy custody_overrides_read on public.custody_overrides for select to authenticated using (public.is_member(family_id));
+
 -- Zamenjave: berejo vsi člani; vloži jo starš z naročnino; preklic samo lastne, še neodločene.
 create policy swaps_read on public.swap_requests for select to authenticated using (public.is_member(family_id));
 create policy swaps_insert on public.swap_requests for insert to authenticated
-  with check (public.can_write(family_id) and requested_by = auth.uid() and status = 'pending');
+  with check (public.can_write(family_id) and requested_by = auth.uid() and status = 'pending' and decided_by is null and decided_at is null);
 create policy swaps_delete on public.swap_requests for delete to authenticated
   using (requested_by = auth.uid() and status = 'pending');
 
@@ -695,7 +698,7 @@ create policy reads_read on public.message_reads for select to authenticated usi
 -- Stroški in poravnave.
 create policy expenses_read on public.expenses for select to authenticated using (public.can_read_private(family_id));
 create policy expenses_insert on public.expenses for insert to authenticated
-  with check (public.can_write(family_id) and paid_by = auth.uid() and status = 'pending');
+  with check (public.can_write(family_id) and paid_by = auth.uid() and status = 'pending' and decided_by is null and decided_at is null and reject_reason is null);
 create policy expenses_delete on public.expenses for delete to authenticated
   using (paid_by = auth.uid() and status = 'pending');
 create policy settlements_read on public.settlements for select to authenticated using (public.can_read_private(family_id));
@@ -703,6 +706,12 @@ create policy settlements_insert on public.settlements for insert to authenticat
   with check (public.can_write(family_id) and from_user = auth.uid());
 
 create policy activity_read on public.activity_log for select to authenticated using (public.can_read_private(family_id));
+
+-- Uporabnik sme pri sebi spremeniti samo ime, ne vloge, družine ali e-naslova.
+revoke update on public.family_members from public, anon, authenticated;
+grant update (label) on public.family_members to authenticated;
+revoke update on public.profiles from public, anon, authenticated;
+grant update (display_name) on public.profiles to authenticated;
 
 -- Funkcije, ki jih kliče aplikacija.
 grant execute on function public.redeem_code(text) to authenticated;

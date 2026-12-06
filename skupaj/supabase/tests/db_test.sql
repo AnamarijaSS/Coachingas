@@ -110,6 +110,8 @@ select pg_temp.login('coach@test.si');
 set role authenticated;
 select pg_temp.ok((select count(*) = 2 from public.messages), 'coach vidi sporočila');
 select pg_temp.fails(format($$insert into public.messages (family_id, body) values (%L, 'nasvet')$$, :'fam'), 'coach ne more pisati sporočil');
+select pg_temp.fails($$update public.family_members set role = 'parent' where user_id = auth.uid()$$, 'coach si ne more sam dodeliti vloge starša');
+select pg_temp.ok((select role = 'observer' from public.family_members where user_id = auth.uid()), 'coach ostane opazovalec');
 reset role;
 
 -- Stroški: potrdi samo drugi starš, po odločitvi so nespremenljivi.
@@ -137,6 +139,8 @@ insert into public.swap_requests (family_id, days, to_parent, return_days, note)
 values (:'fam', array['2026-12-19','2026-12-20']::date[], auth.uid(), array['2026-12-27']::date[], 'obisk babice')
 returning id as swap \gset
 select pg_temp.fails(format($$select public.decide_swap(%L, true)$$, :'swap'), 'o lastni prošnji ni mogoče odločiti');
+select pg_temp.fails(format($$insert into public.custody_overrides (family_id, day, parent_id) values (%L, '2026-12-24', auth.uid())$$, :'fam'), 'dneva ni mogoče prepisati mimo prošnje');
+select pg_temp.fails(format($$insert into public.expenses (family_id, description, amount_cents, decided_by) values (%L, 'x', 100, auth.uid())$$, :'fam'), 'strošek ne more biti vnesen kot že odločen');
 reset role;
 select pg_temp.login('mama@test.si');
 set role authenticated;
