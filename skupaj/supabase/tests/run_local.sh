@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Zažene PostgreSQL v Dockerju, uveljavi migracije in požene teste baze.
+set -euo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
+NAME=skupaj-test-db
+docker rm -f "$NAME" >/dev/null 2>&1 || true
+docker run -d --name "$NAME" -e POSTGRES_PASSWORD=test -p 54329:5432 postgres:16-alpine >/dev/null
+export PGPASSWORD=test
+for i in $(seq 1 30); do pg_isready -h localhost -p 54329 -U postgres >/dev/null 2>&1 && break; sleep 1; done
+sleep 1
+PSQL="psql -h localhost -p 54329 -U postgres -v ON_ERROR_STOP=1 -q"
+$PSQL -f "$DIR/local_stubs.sql"
+$PSQL -f "$DIR/../migrations/20261206000001_init.sql"
+$PSQL -t -f "$DIR/db_test.sql" 2>&1 | grep -E "NOTICE|ERROR|FATAL" | sed "s/^.*NOTICE:  //"
+echo "Vsi testi baze so uspeli."
+docker rm -f "$NAME" >/dev/null

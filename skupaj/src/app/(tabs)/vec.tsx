@@ -1,0 +1,36 @@
+import { router } from 'expo-router';
+import { Pressable, Text } from 'react-native';
+import { Card, Eyebrow, H1, H2, P, Screen, Button } from '@/components/ui';
+import { useApp } from '@/lib/app-state';
+import { subscriptionText } from '@/lib/subscription-text';
+import { supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+
+function LinkRow({ title, detail, href }: { title: string; detail?: string; href: '/druzina' | '/narocnina' | '/izvoz' | '/urnik' }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push(href)} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.bgAlt }}>
+      <Text style={{ fontSize: 16, color: colors.ink, fontWeight: '500' }}>{title} ›</Text>
+      {detail ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 2 }}>{detail}</Text> : null}
+    </Pressable>
+  );
+}
+
+export default function Vec() {
+  const { session, family, myRole, subscription, canWrite } = useApp();
+  return (
+    <Screen>
+      <Eyebrow>Več</Eyebrow>
+      <H1>{family?.name ?? 'Družina'}</H1>
+      <P muted small>Prijavljeni kot {session?.user.email}</P>
+      <Card>
+        <H2>Nastavitve</H2>
+        <LinkRow title="Družina in povabila" detail="Člani, povabilo drugega starša, babice ali strokovnjaka" href="/druzina" />
+        {myRole === 'parent' && <LinkRow title="Naročnina" detail={subscriptionText(subscription)} href="/narocnina" />}
+        {myRole !== 'caregiver' && <LinkRow title="Izvoz sporočil" detail="PDF s kontrolnimi vsotami za preverjanje" href="/izvoz" />}
+        {canWrite && <LinkRow title="Urnik bivanja" detail="Vzorec in začetek urnika" href="/urnik" />}
+      </Card>
+      <Button variant="secondary" title="Odjava" onPress={() => supabase.auth.signOut()} />
+      <P small muted>Skupaj · podatki so shranjeni v EU.</P>
+    </Screen>
+  );
+}

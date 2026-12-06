@@ -1,0 +1,253 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import AccessBanner from '@/components/AccessBanner';
+import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
+import { useApp } from '@/lib/app-state';
+import { parentOn } from '@/lib/custody';
+import { MONTHS, WEEKDAYS_SHORT, formatDay, formatTime, monthGrid, toIso, todayIso } from '@/lib/dates';
+import { holidayName } from '@/lib/holidays';
+import { errorText, supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+import type { EventRow, Override, Schedule, SwapRequest } from '@/lib/types';
+
+export default function Koledar() {
+  const { family, userId, canWrite, memberName, children } = useApp();
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth());
+  const [schedule, setSchedule] = useState<Schedule | null>(null);
+  const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
+  const [swaps, setSwaps] = useState<SwapRequest[]>([]);
+  const [events, setEvents] = useState<EventRow[]>([]);
+  const [upcoming, setUpcoming] = useState<EventRow[]>([]);
+  const [selected, setSelected] = useState<string>(todayIso());
+  const [error, setError] = useState('');
+
+  const cells = useMemo(() => monthGrid(year, month), [year, month]);
+
+  const load = useCallback(async () => {
+    if (!family) return;
+    const from = toIso(new Date(year, month, 1));
+    const to = toIso(new Date(year, month + 1, 0));
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 15);
+    const [s, o, w, e, u] = await Promise.all([
+      supabase.from('custody_schedules').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(1),
+      supabase.from('custody_overrides').select('*').eq('family_id', family.id).gte('day', from).lte('day', to),
+      supabase.from('swap_requests').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(20),
+      supabase
+        .from('events')
+        .select('*')
+        .eq('family_id', family.id)
+        .gte('starts_at', new Date(year, month, 1).toISOString())
+        .lt('starts_at', new Date(year, month + 1, 1).toISOString())
+        .order('starts_at'),
+      supabase
+        .from('events')
+        .select('*')
+        .eq('family_id', family.id)
+        .gte('starts_at', start.toISOString())
+        .lt('starts_at', end.toISOString())
+        .order('starts_at'),
+    ]);
+    const err = s.error || o.error || w.error || e.error || u.error;
+    if (err) setError(errorText(err));
+    setSchedule((s.data?.[0] as Schedule) ?? null);
+    setOverrides(new Map(((o.data ?? []) as Override[]).map((x) => [x.day, x])));
+    setSwaps((w.data ?? []) as SwapRequest[]);
+    setEvents((e.data ?? []) as EventRow[]);
+    setUpcoming((u.data ?? []) as EventRow[]);
+  }, [family, year, month]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  function shiftMonth(delta: number) {
+    const d = new Date(year, month + delta, 1);
+    setYear(d.getFullYear());
+    setMonth(d.getMonth());
+  }
+
+  async function decide(id: string, accept: boolean) {
+    setError('');
+    const { error: e } = await supabase.rpc('decide_swap', { p_id: id, p_accept: accept });
+    if (e) setError(errorText(e));
+    load();
+  }
+
+  async function cancel(id: string) {
+    const { error: e } = await supabase.from('swap_requests').delete().eq('id', id);
+    if (e) setError(errorText(e));
+    load();
+  }
+
+  const today = todayIso();
+  const pending = swaps.filter((s) => s.status === 'pending');
+  const recent = swaps.filter((s) => s.status !== 'pending').slice(0, 3);
+  const selectedParent = parentOn(selected, schedule, overrides);
+  const selectedEvents = events.filter((e) => toIso(new Date(e.starts_at)) === selected);
+  const initial = (id: string | null) => (id ? (memberName(id) === 'Jaz' ? 'J' : memberName(id).charAt(0).toUpperCase()) : '');
+
+  return (
+    <Screen>
+      <Eyebrow>Koledar bivanja</Eyebrow>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <H1>
+          {MONTHS[month].charAt(0).toUpperCase() + MONTHS[month].slice(1)} {year}
+        </H1>
+        <Row>
+          <Button variant="secondary" title="‹" onPress={() => shiftMonth(-1)} />
+          <Button variant="secondary" title="›" onPress={() => shiftMonth(1)} />
+        </Row>
+      </Row>
+      <AccessBanner />
+      <ErrorText>{error}</ErrorText>
+
+      {!schedule && (
+        <Card>
+          <H2>Urnik še ni nastavljen</H2>
+          <P muted small>Izberite vzorec, na primer teden pri vsakem staršu, in koledar se zapolni za vse leto.</P>
+          {canWrite && <Button title="Nastavi urnik" onPress={() => router.push('/urnik')} />}
+        </Card>
+      )}
+
+      <Row style={{ gap: 14 }}>
+        <Legend color={colors.accentSoft} border={colors.accentSoftBorder} label="J = pri meni" />
+        <Legend color={colors.other} border={colors.otherBorder} label="pri drugem staršu" />
+      </Row>
+
+      <View accessibilityLabel="Mesečni koledar" style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {WEEKDAYS_SHORT.map((w) => (
+          <View key={w} style={{ width: `${100 / 7}%`, alignItems: 'center', paddingBottom: 4 }}>
+            <Text style={{ fontSize: 11, fontWeight: '600', color: colors.faint }}>{w}</Text>
+          </View>
+        ))}
+        {cells.map((day, i) => {
+          if (!day) return <View key={`e${i}`} style={{ width: `${100 / 7}%`, height: 50 }} />;
+          const who = parentOn(day, schedule, overrides);
+          const mine = who === userId;
+          const holiday = holidayName(day);
+          const isPendingDay = pending.some((s) => s.days.includes(day) || s.return_days.includes(day));
+          const hasEvent = events.some((e) => toIso(new Date(e.starts_at)) === day);
+          return (
+            <View key={day} style={{ width: `${100 / 7}%`, padding: 2 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${formatDay(day)}, ${who ? (mine ? 'pri meni' : `pri ${memberName(who)}`) : 'brez urnika'}${holiday ? `, ${holiday}` : ''}`}
+                onPress={() => setSelected(day)}
+                style={{
+                  height: 46,
+                  borderRadius: 5,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: who ? (mine ? colors.accentSoft : colors.other) : colors.surface,
+                  borderWidth: day === selected || day === today ? 2 : isPendingDay ? 2 : 1,
+                  borderColor: day === selected ? colors.ink : day === today ? colors.accent : isPendingDay ? colors.accentDark : colors.border,
+                  borderStyle: isPendingDay && day !== selected ? 'dashed' : 'solid',
+                }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '500', color: mine ? colors.ink : colors.otherInk }}>{Number(day.slice(8))}</Text>
+                <Text style={{ fontSize: 10, fontWeight: '600', color: colors.muted }}>{initial(who)}</Text>
+                {(holiday || hasEvent) && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 4,
+                      right: 4,
+                      width: 6,
+                      height: 6,
+                      borderRadius: 3,
+                      backgroundColor: holiday ? colors.accent : colors.ink,
+                    }}
+                  />
+                )}
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+
+      <Card>
+        <H2>{formatDay(selected)}</H2>
+        <P small>
+          {selectedParent ? (selectedParent === userId ? 'Otroci so pri meni.' : `Otroci so pri: ${memberName(selectedParent)}.`) : 'Urnik ni nastavljen.'}
+          {holidayName(selected) ? ` Praznik: ${holidayName(selected)}.` : ''}
+        </P>
+        {selectedEvents.map((e) => (
+          <P key={e.id} small>
+            {formatTime(e.starts_at)} · {e.title}
+            {e.responsible_id ? ` · ${memberName(e.responsible_id)}` : ''}
+          </P>
+        ))}
+      </Card>
+
+      {canWrite && (
+        <Row>
+          <Button flex title="Prošnja za zamenjavo" onPress={() => router.push({ pathname: '/zamenjava', params: { day: selected } })} />
+          <Button flex variant="secondary" title="Dodaj dogodek" onPress={() => router.push({ pathname: '/dogodek', params: { day: selected } })} />
+        </Row>
+      )}
+
+      {pending.length > 0 && <H2>Odprte prošnje</H2>}
+      {pending.map((s) => (
+        <Card key={s.id}>
+          <Badge label={s.requested_by === userId ? 'Čaka na odgovor' : 'Čaka na vašo odločitev'} tone="warn" />
+          <P>
+            {memberName(s.requested_by)} predlaga, da so otroci {s.days.map(formatDay).join(', ')} pri: {memberName(s.to_parent)}.
+            {s.return_days.length ? ` V zameno: ${s.return_days.map(formatDay).join(', ')}.` : ''}
+          </P>
+          {s.note ? <P muted small>»{s.note}«</P> : null}
+          {s.requested_by !== userId && canWrite ? (
+            <Row>
+              <Button flex title="Sprejmi" onPress={() => decide(s.id, true)} />
+              <Button flex variant="secondary" title="Zavrni" onPress={() => decide(s.id, false)} />
+            </Row>
+          ) : s.requested_by === userId ? (
+            <Button variant="link" title="Prekliči prošnjo" onPress={() => cancel(s.id)} />
+          ) : null}
+        </Card>
+      ))}
+
+      {recent.length > 0 && <H2>Zadnje odločitve</H2>}
+      {recent.map((s) => (
+        <Card key={s.id}>
+          <Badge label={s.status === 'accepted' ? 'Sprejeto' : 'Zavrnjeno'} tone={s.status === 'accepted' ? 'ok' : 'err'} />
+          <P small>
+            {s.days.map(formatDay).join(', ')} · predlagal(a) {memberName(s.requested_by)}, odločil(a) {memberName(s.decided_by)}
+          </P>
+        </Card>
+      ))}
+
+      <H2>Naslednjih 14 dni</H2>
+      {upcoming.length === 0 && <P muted small>V naslednjih 14 dneh ni dogodkov.</P>}
+      {upcoming.map((e) => (
+        <Card key={e.id}>
+          <P>
+            {formatDay(toIso(new Date(e.starts_at)))} ob {formatTime(e.starts_at)} · {e.title}
+          </P>
+          <P muted small>
+            {[children.find((c) => c.id === e.child_id)?.name, e.location, e.responsible_id ? `pelje ${memberName(e.responsible_id)}` : '']
+              .filter(Boolean)
+              .join(' · ')}
+          </P>
+        </Card>
+      ))}
+      {canWrite && schedule && <Button variant="link" title="Spremeni urnik" onPress={() => router.push('/urnik')} />}
+    </Screen>
+  );
+}
+
+function Legend({ color, border, label }: { color: string; border: string; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: color, borderWidth: 1, borderColor: border }} />
+      <Text style={{ fontSize: 12, color: colors.muted }}>{label}</Text>
+    </View>
+  );
+}

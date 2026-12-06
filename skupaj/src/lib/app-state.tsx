@@ -1,0 +1,133 @@
+import type { Session } from '@supabase/supabase-js';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { supabase } from './supabase';
+import type { Child, Family, Member, Role, Subscription } from './types';
+
+type AppState = {
+  loading: boolean;
+  session: Session | null;
+  userId: string | null;
+  subscription: Subscription | null;
+  hasAccess: boolean;
+  family: Family | null;
+  members: Member[];
+  children: Child[];
+  myRole: Role | null;
+  /** Starš z aktivno naročnino. */
+  canWrite: boolean;
+  otherParent: Member | null;
+  priceLabel: string;
+  refresh: () => Promise<void>;
+  memberName: (userId: string | null | undefined) => string;
+};
+
+const Ctx = createContext<AppState | null>(null);
+
+export function subscriptionActive(s: Subscription | null): boolean {
+  if (!s) return false;
+  if (!['trialing', 'active', 'past_due', 'comp'].includes(s.status)) return false;
+  return !s.current_period_end || new Date(s.current_period_end) > new Date();
+}
+
+export function AppProvider({ children: content }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  // Za katerega uporabnika so podatki naloženi (prvo nalaganje kaže zaslon za čakanje, osvežitve ne).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [family, setFamily] = useState<Family | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [kids, setKids] = useState<Child[]>([]);
+  const [priceLabel, setPriceLabel] = useState('150 € na leto');
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const userId = session?.user.id ?? null;
+
+  const refresh = useCallback(async () => {
+    if (!userId) {
+      setSubscription(null);
+      setFamily(null);
+      setMembers([]);
+      setKids([]);
+      return;
+    }
+    try {
+      const [subRes, memRes, priceRes] = await Promise.all([
+        supabase.from('subscriptions').select('*').eq('user_id', userId).maybeSingle(),
+        supabase.from('family_members').select('family_id, families(id, name, created_by)').eq('user_id', userId).limit(1),
+        supabase.from('app_settings').select('value').eq('key', 'price_label').maybeSingle(),
+      ]);
+      setSubscription((subRes.data as Subscription) ?? null);
+      if (priceRes.data?.value) setPriceLabel(String(priceRes.data.value));
+
+      const fam = (memRes.data?.[0] as unknown as { families: Family } | undefined)?.families ?? null;
+      setFamily(fam);
+      if (!fam) {
+        setMembers([]);
+        setKids([]);
+        return;
+      }
+      const [mRes, cRes] = await Promise.all([
+        supabase.from('family_members').select('family_id, user_id, role, label').eq('family_id', fam.id),
+        supabase.from('children').select('*').eq('family_id', fam.id).order('birth_date', { ascending: true }),
+      ]);
+      const ms = (mRes.data ?? []) as Member[];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, display_name, email')
+        .in('id', ms.map((m) => m.user_id));
+      setMembers(
+        ms.map((m) => ({ ...m, profile: profiles?.find((p) => p.id === m.user_id) ?? null })),
+      );
+      setKids((cRes.data ?? []) as Child[]);
+    } finally {
+      setLoadedFor(userId);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const value = useMemo<AppState>(() => {
+    const me = members.find((m) => m.user_id === userId) ?? null;
+    const hasAccess = subscriptionActive(subscription);
+    return {
+      loading: !authReady || (userId !== null && loadedFor !== userId),
+      session,
+      userId,
+      subscription,
+      hasAccess,
+      family,
+      members,
+      children: kids,
+      myRole: me?.role ?? null,
+      canWrite: me?.role === 'parent' && hasAccess,
+      otherParent: members.find((m) => m.role === 'parent' && m.user_id !== userId) ?? null,
+      priceLabel,
+      refresh,
+      memberName: (id) => {
+        if (!id) return '';
+        if (id === userId) return 'Jaz';
+        const m = members.find((x) => x.user_id === id);
+        return m?.label || m?.profile?.display_name || 'Član';
+      },
+    };
+  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, priceLabel, refresh]);
+
+  return <Ctx.Provider value={value}>{content}</Ctx.Provider>;
+}
+
+export function useApp(): AppState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useApp zunaj AppProvider');
+  return v;
+}

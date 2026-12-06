@@ -1,0 +1,148 @@
+export type Role = 'parent' | 'caregiver' | 'observer';
+
+export type Subscription = {
+  user_id: string;
+  status: 'trialing' | 'active' | 'past_due' | 'canceled' | 'comp' | 'expired';
+  source: 'trial' | 'stripe' | 'comp';
+  current_period_end: string | null;
+  stripe_customer_id: string | null;
+  comp_reason: string | null;
+};
+
+export type Family = { id: string; name: string; created_by: string };
+
+export type Member = {
+  family_id: string;
+  user_id: string;
+  role: Role;
+  label: string;
+  profile?: { display_name: string; email: string | null } | null;
+};
+
+export type Child = {
+  id: string;
+  family_id: string;
+  name: string;
+  birth_date: string | null;
+  institution_type: 'none' | 'kindergarten' | 'school';
+  institution_name: string;
+  group_name: string;
+  teacher: string;
+  clothing_size: string;
+  shoe_size: string;
+  notes: string;
+};
+
+export type ChildHealth = {
+  child_id: string;
+  family_id: string;
+  allergies: string;
+  conditions: string;
+  pediatrician: string;
+  dentist: string;
+  vaccinations: string;
+  notes: string;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type Medication = {
+  id: string;
+  child_id: string;
+  family_id: string;
+  name: string;
+  dose: string;
+  schedule: string;
+  active: boolean;
+};
+
+export type PackingItem = { id: string; child_id: string; family_id: string; label: string; done: boolean };
+
+export type Schedule = {
+  id: string;
+  family_id: string;
+  pattern: string;
+  start_date: string;
+  cycle: string[];
+  created_at: string;
+};
+
+export type Override = { id: string; family_id: string; day: string; parent_id: string };
+
+export type SwapRequest = {
+  id: string;
+  family_id: string;
+  requested_by: string;
+  days: string[];
+  to_parent: string;
+  return_days: string[];
+  note: string;
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled';
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+};
+
+export type EventRow = {
+  id: string;
+  family_id: string;
+  child_id: string | null;
+  title: string;
+  category: 'handover' | 'health' | 'school' | 'activity' | 'other';
+  starts_at: string;
+  location: string;
+  responsible_id: string | null;
+  notes: string;
+};
+
+export type Topic = 'general' | 'health' | 'school' | 'expenses' | 'schedule';
+
+export type Message = {
+  id: string;
+  family_id: string;
+  seq: number;
+  sender_id: string;
+  topic: Topic;
+  body: string;
+  created_at: string;
+  prev_hash: string;
+  hash: string;
+};
+
+export type MessageRead = { message_id: string; user_id: string; read_at: string };
+
+export type Expense = {
+  id: string;
+  family_id: string;
+  child_id: string | null;
+  description: string;
+  category: 'health' | 'school' | 'clothes' | 'activities' | 'food' | 'other';
+  amount_cents: number;
+  paid_by: string;
+  payer_share_pct: number;
+  expense_date: string;
+  receipt_path: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  reject_reason: string | null;
+  created_at: string;
+};
+
+export type Settlement = {
+  id: string;
+  family_id: string;
+  from_user: string;
+  to_user: string;
+  amount_cents: number;
+  note: string;
+  created_at: string;
+};
+
+export type Activity = {
+  id: number;
+  family_id: string;
+  actor_id: string | null;
+  table_name: string;
+  row_id: string;
+  action: string;
+  created_at: string;
+};

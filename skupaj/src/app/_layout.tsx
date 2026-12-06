@@ -1,0 +1,71 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Loading } from '@/components/ui';
+import { AppProvider, useApp } from '@/lib/app-state';
+import { isConfigured } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+import NotConfigured from '@/components/NotConfigured';
+
+function useWebFonts() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    if (document.getElementById('skupaj-fonts')) return;
+    const link = document.createElement('link');
+    link.id = 'skupaj-fonts';
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Work+Sans:wght@400;500;600&display=swap';
+    document.head.appendChild(link);
+    document.title = 'Skupaj';
+  }, []);
+}
+
+function Navigator() {
+  const { loading, session, family } = useApp();
+  if (loading) return <Loading />;
+  const signedIn = !!session;
+  const header = {
+    headerShown: true,
+    headerStyle: { backgroundColor: colors.bg },
+    headerTintColor: colors.ink,
+    headerShadowVisible: false,
+    headerBackTitle: 'Nazaj',
+  } as const;
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="prijava" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !family}>
+        <Stack.Screen name="zacetek" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !!family}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="otrok/[id]" options={{ ...header, title: 'Kartoteka' }} />
+        <Stack.Screen name="narocnina" options={{ ...header, title: 'Naročnina' }} />
+        <Stack.Screen name="izvoz" options={{ ...header, title: 'Izvoz sporočil' }} />
+        <Stack.Screen name="urnik" options={{ ...header, title: 'Urnik bivanja' }} />
+        <Stack.Screen name="zamenjava" options={{ ...header, title: 'Prošnja za zamenjavo' }} />
+        <Stack.Screen name="dogodek" options={{ ...header, title: 'Nov dogodek' }} />
+        <Stack.Screen name="strosek" options={{ ...header, title: 'Nov strošek' }} />
+        <Stack.Screen name="druzina" options={{ ...header, title: 'Družina in povabila' }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  useWebFonts();
+  if (!isConfigured) return <NotConfigured />;
+  return (
+    <SafeAreaProvider>
+      <AppProvider>
+        <StatusBar style="dark" />
+        <Navigator />
+      </AppProvider>
+    </SafeAreaProvider>
+  );
+}

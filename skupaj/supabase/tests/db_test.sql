@@ -1,0 +1,178 @@
+-- Testi pravil dostopa, nespremenljivosti in naročnin.
+\set QUIET on
+
+create function pg_temp.ok(cond boolean, msg text) returns void language plpgsql as $$
+begin
+  if cond is distinct from true then raise exception 'TEST NI USPEL: %', msg; end if;
+  raise notice 'ok: %', msg;
+end $$;
+
+-- Pričakovana napaka: stavek mora pasti.
+create function pg_temp.fails(stmt text, msg text) returns void language plpgsql as $$
+declare n bigint;
+begin
+  begin
+    execute stmt;
+    get diagnostics n = row_count;
+    if n = 0 then
+      raise notice 'ok (0 vrstic): %', msg;
+      return;
+    end if;
+  exception when others then
+    raise notice 'ok (zavrnjeno): % [%]', msg, sqlerrm;
+    return;
+  end;
+  raise exception 'TEST NI USPEL (stavek bi moral pasti): %', msg;
+end $$;
+
+create function pg_temp.uid(mail text) returns uuid language sql security definer as $$ select id from auth.users where email = mail $$;
+
+create function pg_temp.login(mail text) returns void language plpgsql security definer as $$
+begin
+  perform set_config('request.jwt.claim.sub', coalesce((select id::text from auth.users where email = mail), ''), false);
+end $$;
+
+-- Uporabniki: mama, oče, babica, coach, tujec.
+insert into auth.users (email, raw_user_meta_data) values
+  ('mama@test.si', '{"display_name":"Ana"}'),
+  ('oce@test.si', '{"display_name":"Marko"}'),
+  ('babica@test.si', '{}'),
+  ('coach@test.si', '{}'),
+  ('tujec@test.si', '{}');
+
+select pg_temp.ok((select count(*) = 5 from public.subscriptions where status = 'trialing'), 'nov uporabnik dobi preizkusno obdobje');
+select pg_temp.ok((select current_period_end > now() + interval '13 days' from public.subscriptions where user_id = pg_temp.uid('mama@test.si')), 'preizkus traja 14 dni');
+
+-- Mama ustvari družino in povabi.
+select pg_temp.login('mama@test.si');
+set role authenticated;
+select (public.create_family('Novak', 'Mama')).id as fam \gset
+insert into public.invitations (family_id, role, label, created_by, code) values
+  (:'fam', 'parent', 'Oče', auth.uid(), 'INVOCE01'),
+  (:'fam', 'caregiver', 'Babica', auth.uid(), 'INVBAB01'),
+  (:'fam', 'observer', 'Coach', auth.uid(), 'INVCOA01');
+insert into public.children (family_id, name, institution_type) values (:'fam', 'Lana', 'school'), (:'fam', 'Tim', 'kindergarten');
+select id as lana from public.children where name = 'Lana' \gset
+insert into public.child_health (child_id, family_id, allergies) values (:'lana', :'fam', 'arašidi');
+reset role;
+
+select pg_temp.login('oce@test.si');      set role authenticated; select public.accept_invitation('invoce01'); reset role;
+select pg_temp.login('babica@test.si');   set role authenticated; select public.accept_invitation('INVBAB01'); reset role;
+select pg_temp.login('coach@test.si');    set role authenticated; select public.accept_invitation('INVCOA01'); reset role;
+
+select pg_temp.login('tujec@test.si');
+set role authenticated;
+select pg_temp.ok((select count(*) = 0 from public.children), 'tujec ne vidi otrok');
+select pg_temp.ok((select count(*) = 0 from public.families), 'tujec ne vidi družine');
+select pg_temp.fails($$select public.accept_invitation('INVOCE01')$$, 'povabila ni mogoče uporabiti dvakrat');
+reset role;
+
+-- Oče piše, babica bere samo koledar in otroke.
+select pg_temp.login('oce@test.si');
+set role authenticated;
+select pg_temp.ok((select count(*) = 2 from public.children), 'oče vidi oba otroka');
+select pg_temp.ok((select allergies = 'arašidi' from public.child_health), 'oče vidi zdravstvene podatke');
+insert into public.messages (family_id, topic, body) values (:'fam', 'health', 'Tim je kašljal, sirup ob 21.00.');
+reset role;
+
+select pg_temp.login('mama@test.si');
+set role authenticated;
+insert into public.messages (family_id, body) values (:'fam', 'Hvala, v sredo greva k pediatru.');
+select pg_temp.ok((select count(*) = 2 from public.messages), 'mama vidi sporočila');
+select pg_temp.ok((select seq = 2 and prev_hash = (select hash from public.messages where seq = 1) from public.messages where seq = 2), 'sporočila so povezana v verigo');
+select pg_temp.ok(public.verify_message_chain(:'fam') is null, 'veriga sporočil je nepoškodovana');
+select public.mark_read(array_agg(id)) from public.messages;
+select pg_temp.ok((select count(*) = 1 from public.message_reads), 'branje se zabeleži samo za tuja sporočila');
+select pg_temp.fails($$update public.messages set body = 'spremenjeno'$$, 'sporočila ni mogoče urediti');
+select pg_temp.fails($$delete from public.messages$$, 'sporočila ni mogoče izbrisati');
+select pg_temp.fails(format($$insert into public.messages (family_id, sender_id, body) values (%L, %L, 'lažno')$$, :'fam', pg_temp.uid('oce@test.si')), 'ni mogoče pisati v imenu drugega starša');
+reset role;
+
+-- Tudi administrator baze sporočila ne more neopazno spremeniti.
+select pg_temp.fails($$update public.messages set body = 'x'$$, 'tudi lastnik baze ne more urejati sporočil');
+alter table public.messages disable trigger messages_immutable;
+update public.messages set body = 'ponaredek' where seq = 1;
+alter table public.messages enable trigger messages_immutable;
+select pg_temp.login('mama@test.si');
+set role authenticated;
+select pg_temp.ok(public.verify_message_chain(:'fam') = 1, 'preverjanje odkrije ponarejeno sporočilo');
+reset role;
+
+select pg_temp.login('babica@test.si');
+set role authenticated;
+select pg_temp.ok((select count(*) = 2 from public.children), 'babica vidi otroke');
+select pg_temp.ok((select count(*) = 0 from public.messages), 'babica ne vidi sporočil');
+select pg_temp.ok((select count(*) = 0 from public.expenses), 'babica ne vidi stroškov');
+select pg_temp.fails(format($$insert into public.events (family_id, title, starts_at) values (%L, 'x', now())$$, :'fam'), 'babica ne more vnašati dogodkov');
+reset role;
+
+select pg_temp.login('coach@test.si');
+set role authenticated;
+select pg_temp.ok((select count(*) = 2 from public.messages), 'coach vidi sporočila');
+select pg_temp.fails(format($$insert into public.messages (family_id, body) values (%L, 'nasvet')$$, :'fam'), 'coach ne more pisati sporočil');
+reset role;
+
+-- Stroški: potrdi samo drugi starš, po odločitvi so nespremenljivi.
+select pg_temp.login('mama@test.si');
+set role authenticated;
+insert into public.expenses (family_id, description, amount_cents) values (:'fam', 'Zimska bunda', 8990) returning id as exp \gset
+select pg_temp.fails(format($$select public.decide_expense(%L, true)$$, :'exp'), 'lastnega stroška ni mogoče potrditi');
+select pg_temp.fails(format($$update public.expenses set amount_cents = 1 where id = %L$$, :'exp'), 'stroška ni mogoče neposredno spremeniti');
+reset role;
+select pg_temp.login('oce@test.si');
+set role authenticated;
+select (public.decide_expense(:'exp', true)).status as st \gset
+select pg_temp.ok(:'st' = 'approved', 'oče potrdi strošek');
+select pg_temp.fails(format($$select public.decide_expense(%L, false)$$, :'exp'), 'o strošku ni mogoče odločiti dvakrat');
+reset role;
+select pg_temp.login('mama@test.si');
+set role authenticated;
+select pg_temp.fails(format($$delete from public.expenses where id = %L$$, :'exp'), 'potrjenega stroška ni mogoče izbrisati');
+reset role;
+
+-- Zamenjava dni.
+select pg_temp.login('oce@test.si');
+set role authenticated;
+insert into public.swap_requests (family_id, days, to_parent, return_days, note)
+values (:'fam', array['2026-12-19','2026-12-20']::date[], auth.uid(), array['2026-12-27']::date[], 'obisk babice')
+returning id as swap \gset
+select pg_temp.fails(format($$select public.decide_swap(%L, true)$$, :'swap'), 'o lastni prošnji ni mogoče odločiti');
+reset role;
+select pg_temp.login('mama@test.si');
+set role authenticated;
+select public.decide_swap(:'swap', true);
+select pg_temp.ok((select count(*) = 3 from public.custody_overrides), 'sprejeta zamenjava zapiše 3 dni');
+select pg_temp.ok((select parent_id = pg_temp.uid('mama@test.si') from public.custody_overrides where day = '2026-12-27'), 'povratni dan je pri mami');
+reset role;
+
+-- Dnevnik sprememb.
+select pg_temp.ok((select count(*) >= 5 from public.activity_log where family_id = :'fam'), 'spremembe so zabeležene v dnevniku');
+
+-- Naročnina potekla: samo branje.
+update public.subscriptions set status = 'expired', current_period_end = now() - interval '1 day' where user_id = pg_temp.uid('mama@test.si');
+select pg_temp.login('mama@test.si');
+set role authenticated;
+select pg_temp.fails(format($$insert into public.messages (family_id, body) values (%L, 'brez naročnine')$$, :'fam'), 'brez naročnine ni pisanja');
+select pg_temp.ok((select count(*) = 2 from public.messages), 'brez naročnine branje ostane');
+select pg_temp.fails($$update public.subscriptions set status = 'active'$$, 'uporabnik si ne more sam vklopiti naročnine');
+reset role;
+select pg_temp.ok((select status = 'expired' from public.subscriptions where user_id = pg_temp.uid('mama@test.si')), 'naročnina ostane potekla');
+
+-- Darilna koda.
+insert into public.promo_codes (code, note, max_uses) values ('PILOT2027', 'pilotna družina', 1);
+select pg_temp.login('mama@test.si');
+set role authenticated;
+select (public.redeem_code('pilot2027')).status as st \gset
+select pg_temp.ok(:'st' = 'comp', 'darilna koda omogoči brezplačen račun');
+insert into public.messages (family_id, body) values (:'fam', 'Spet lahko pišem.');
+select pg_temp.ok((select count(*) = 3 from public.messages), 'z darilno kodo pisanje deluje');
+select pg_temp.fails($$select public.redeem_code('PILOT2027')$$, 'kode ni mogoče unovčiti dvakrat');
+reset role;
+select pg_temp.login('tujec@test.si');
+set role authenticated;
+select pg_temp.fails($$select public.redeem_code('PILOT2027')$$, 'porabljene kode ni mogoče unovčiti');
+select pg_temp.fails($$select public.grant_comp('tujec@test.si')$$, 'uporabnik si ne more sam dodeliti brezplačnega računa');
+reset role;
+
+select public.grant_comp('tujec@test.si', 365, 'stranka coachinga');
+select pg_temp.ok((select status = 'comp' and current_period_end > now() + interval '364 days' from public.subscriptions where user_id = pg_temp.uid('tujec@test.si')), 'administrator dodeli brezplačno leto');

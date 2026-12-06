@@ -1,0 +1,6 @@
+# Nastavitve za Supabase CLI. Ostale vrednosti so privzete.
+project_id = "skupaj"
+
+[functions.stripe-webhook]
+# Stripe ne pošilja Supabase žetona; podpis preveri funkcija sama.
+verify_jwt = false
