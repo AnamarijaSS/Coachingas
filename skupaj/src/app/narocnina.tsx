@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { Button, Card, ErrorText, Field, H2, Notice, P, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
+import { formatEur } from '@/lib/money';
 import { subscriptionText } from '@/lib/subscription-text';
+import type { FamilyStats } from '@/lib/types';
 import { errorText, supabase } from '@/lib/supabase';
 
 // Apple zahteva nakup v aplikaciji za digitalne naročnine. Dokler ga ne dodamo,
@@ -18,7 +20,23 @@ async function openUrl(url: string) {
 
 export default function Narocnina() {
   const params = useLocalSearchParams<{ placilo?: string }>();
-  const { subscription, hasAccess, priceLabel, refresh } = useApp();
+  const { subscription, hasAccess, priceLabel, refresh, family } = useApp();
+  const [stats, setStats] = useState<FamilyStats | null>(null);
+  const [aiUsed, setAiUsed] = useState<number | null>(null);
+
+  // Vrednost naročnine na enem mestu: kaj sta starša že uredila skupaj.
+  useEffect(() => {
+    if (!family) return;
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+    supabase.rpc('family_stats', { p_family: family.id }).then(({ data }) => setStats((data as FamilyStats) ?? null));
+    supabase
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .gte('created_at', monthStart.toISOString())
+      .then(({ count }) => setAiUsed(count ?? 0));
+  }, [family]);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'pay' | 'portal' | 'code' | null>(null);
   const [error, setError] = useState('');
@@ -80,6 +98,16 @@ export default function Narocnina() {
         <P>{subscriptionText(subscription)}</P>
         {!hasAccess && <P small muted>Brez naročnine lahko vse zapise berete in izvozite, ne morete pa dodajati novih.</P>}
       </Card>
+      {stats && (
+        <Card>
+          <H2>Kaj ste uredili s Skupaj</H2>
+          <P small>
+            {stats.messages} sporočil z zapisom, {stats.swaps_accepted} dogovorjenih zamenjav, {stats.expenses_decided} urejenih stroškov
+            {stats.expenses_cents ? ` (${formatEur(stats.expenses_cents)})` : ''}, {stats.events} dogodkov v koledarju.
+          </P>
+          {aiUsed !== null && aiUsed > 0 && <P small muted>AI pomoč ta mesec: {aiUsed}×, vključeno v ceno.</P>}
+        </Card>
+      )}
       {info ? (
         <Notice tone="ok">
           <P small>{info}</P>
@@ -90,7 +118,7 @@ export default function Narocnina() {
       {!isComp && !isPaidActive && (
         <Card>
           <H2>Letna naročnina</H2>
-          <P>{priceLabel} za vsakega starša. Vključuje koledar, sporočila z zapisom, stroške, kartoteko otrok in izvoz.</P>
+          <P>{priceLabel} za vsakega starša. Vključuje koledar, sporočila z zapisom, stroške, kartoteko otrok, izvoz, opomnike in AI pomoč pri pisanju, računih in obvestilih vrtca.</P>
           <P small muted>Vsak starš plača svojo naročnino, zato nihče ni odvisen od plačila drugega. Preklic je mogoč kadar koli.</P>
           {PAYMENTS_IN_APP ? (
             <Button title="Plačaj s kartico" onPress={() => invoke('create-checkout', 'pay')} loading={busy === 'pay'} />
@@ -100,6 +128,11 @@ export default function Narocnina() {
         </Card>
       )}
 
+      {isPaidActive && isStripe && (
+        <P small muted>
+          Naročnina se podaljša samodejno. Teden dni prej vas opomnimo. Če jo prekličete, zapisi ostanejo vaši: berete in izvozite jih lahko kadar koli.
+        </P>
+      )}
       {isStripe && PAYMENTS_IN_APP && (
         <Button
           variant="secondary"

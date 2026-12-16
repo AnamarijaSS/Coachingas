@@ -146,3 +146,35 @@ export type Activity = {
   action: string;
   created_at: string;
 };
+
+export type AppNotification = {
+  id: string;
+  user_id: string;
+  family_id: string | null;
+  kind: string;
+  title: string;
+  body: string;
+  link: string;
+  created_at: string;
+  read_at: string | null;
+};
+
+export type NotificationPrefs = {
+  user_id: string;
+  messages_mode: 'takoj' | 'dnevno' | 'izklop';
+  digest_hour: number;
+  quiet_hours: boolean;
+  quiet_start: number;
+  quiet_end: number;
+  ai_enabled: boolean;
+};
+
+export type FamilyStats = {
+  since: string;
+  messages: number;
+  chain_ok: boolean;
+  swaps_accepted: number;
+  expenses_decided: number;
+  expenses_cents: number;
+  events: number;
+};

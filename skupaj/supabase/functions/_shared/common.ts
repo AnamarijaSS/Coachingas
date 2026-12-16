@@ -1,9 +1,4 @@
-import Stripe from "npm:stripe@23";
 import { createClient, type SupabaseClient, type User } from "jsr:@supabase/supabase-js@2";
-
-export const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
-  httpClient: Stripe.createFetchHttpClient(),
-});
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

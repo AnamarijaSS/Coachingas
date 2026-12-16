@@ -50,3 +50,11 @@ export function LockIcon({ color, size }: P) {
     </Svg>
   );
 }
+export function HomeIcon({ color, size }: P) {
+  return (
+    <Svg {...base(size)} stroke={color}>
+      <Path d="M4 11l8-7 8 7v9H4z" />
+      <Path d="M10 20v-6h4v6" />
+    </Svg>
+  );
+}

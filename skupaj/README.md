@@ -9,7 +9,12 @@ Funkcije:
 - **Stroški**: vnos s fotografijo računa, delitev po odstotkih, potrjevanje drugega starša, stanje in poravnave.
 - **Kartoteka otrok**: zdravje, zdravila, šola ali vrtec, velikosti, seznam za menjavo, dnevnik sprememb.
 - **Vloge**: starš (piše, plača), skrbnik (babica, varuška: vidi koledar in otroke), strokovnjak (coach, mediator: vse samo bere).
+- **Danes**: kdo ima otroke danes, naslednja predaja, kaj čaka na vas, obvestila, prvi koraki za nove družine in pregled skupnega zapisa.
+- **AI pomoč** (vključena v naročnino): mirnejša različica osnutka po metodi BIFF, bistvo prejetega sporočila (izvirnik ostane viden), branje računa s fotografije, obvestilo vrtca ali šole v koledar. AI samo predlaga; pošlje, shrani ali doda vedno starš.
+- **Obvestila**: nova sporočila, prošnje, stroški, predaja jutri, odprte zadeve po 3 oz. 7 dneh, konec preizkusa, podaljšanje naročnine 7 dni prej. Tihi čas, sporočila enkrat na dan, besedila brez vsebine sporočil.
 - **Naročnina**: 150 € na leto za vsakega starša, 14 dni preizkusa, darilne kode za brezplačne račune. Brez naročnine ostane dostop za branje in izvoz.
+
+Ozadje odločitev (potrebe staršev v hudem konfliktu, trg, stroški in marža): [docs/ai-in-zadrzevanje.md](docs/ai-in-zadrzevanje.md).
 
 ## Zgradba
 
@@ -18,7 +23,7 @@ src/app/              zasloni (Expo Router)
 src/lib/              povezava z bazo, datumi, urniki, prazniki, ton, denar
 src/components/       gradniki vmesnika
 supabase/migrations/  shema baze in pravila dostopa (RLS)
-supabase/functions/   Stripe: create-checkout, billing-portal, stripe-webhook
+supabase/functions/   Stripe (create-checkout, billing-portal, stripe-webhook), ai, obvestila
 supabase/tests/       testi baze (Docker + PostgreSQL)
 ```
 
@@ -58,7 +63,41 @@ Vsa pravila (kdo kaj vidi, kdo sme pisati, nespremenljivost zapisov, naročnina)
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
 4. V Stripe › Settings › Billing › Customer portal vklopite preklic naročnine in prenos računov.
 
-## 3. Aplikacija
+## 3. AI pomoč in obvestila
+
+1. Ključ za Claude API ustvarite na [platform.claude.com](https://platform.claude.com) (organizacija podjetja, ne osebni račun).
+   Nastavite mesečno omejitev porabe v konzoli kot varovalko.
+2. Skrivnosti in funkcije:
+   ```bash
+   npx supabase secrets set \
+     ANTHROPIC_API_KEY=sk-ant-... \
+     CRON_SECRET=$(openssl rand -hex 24) \
+     EXPO_ACCESS_TOKEN=...            # neobvezno, priporočeno
+   npx supabase functions deploy ai
+   npx supabase functions deploy obvestila --no-verify-jwt
+   ```
+3. Obvestila vsake 2 minuti (v SQL urejevalniku, z razširitvama `pg_cron` in `pg_net`):
+   ```sql
+   select cron.schedule('skupaj-obvestila', '*/2 * * * *', $$
+     select net.http_post(
+       url := 'https://<ref-projekta>.supabase.co/functions/v1/obvestila',
+       headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET>')
+     ) $$);
+   ```
+4. Za obvestila na telefon povežite aplikacijo z EAS (`npx eas-cli init`), da dobi `extra.eas.projectId` v `app.json`.
+5. V Stripe › Settings › Billing › Subscriptions and emails vklopite e-pošto o prihajajočem podaljšanju in neuspelem plačilu.
+   To je brezplačno in zmanjša pritožbe zaradi samodejnega podaljšanja.
+
+Nastavitve brez ponovne objave:
+```sql
+update app_settings set value = '"claude-haiku-5-5"' where key = 'ai_model';     -- model
+update app_settings set value = '150' where key = 'ai_monthly_limit';            -- AI pomoči na starša na mesec
+update app_settings set value = 'false' where key = 'ai_enabled';                -- zasilni izklop
+select task, count(*), sum(input_tokens), sum(output_tokens)                     -- poraba ta mesec
+  from ai_usage where created_at >= date_trunc('month', now()) group by task;
+```
+
+## 4. Aplikacija
 
 ```bash
 cp .env.example .env      # vpišite URL in anon ključ projekta
@@ -106,7 +145,7 @@ Znesek, ki se dejansko zaračuna, spremenite v Stripu (nova cena in nov `STRIPE_
 
 ```bash
 npm run typecheck   # TypeScript
-npm run test:db     # 41 testov pravil dostopa in nespremenljivosti (potreben Docker)
+npm run test:db     # 67 testov pravil dostopa, nespremenljivosti, obvestil in AI porabe (potreben Docker)
 ```
 
 ## Kaj še manjka pred javnim zagonom
@@ -115,6 +154,7 @@ npm run test:db     # 41 testov pravil dostopa in nespremenljivosti (potreben Do
   naročnina, kupljena na spletu, velja tudi tam. Pred oddajo v App Store dodajte nakup v aplikaciji (npr. RevenueCat).
 - **Pravni del**: ocena učinka na varstvo podatkov (DPIA), pogoji uporabe, politika zasebnosti, pogodba o obdelavi s Supabase in Stripe.
 - **Izbris računa** v aplikaciji (zahtevata GDPR in Apple). Zdaj ga izvede administrator.
-- Potisna obvestila (nova sporočila, prošnje, stroški).
+- **AI in zasebnost**: v politiki zasebnosti navedite Anthropic kot obdelovalca, preverite pogodbo o obdelavi in prenos podatkov izven EU
+  (ali uporabite Claude prek ponudnika z obdelavo v EU). Za AI pomoč se pošlje samo besedilo, ki se obdeluje, brez imen staršev in e-naslovov.
 - Pisave Newsreader in Work Sans na telefonu (na spletu se že naložijo).
 - Izvoz koledarja (iCal) in strokovni portal za coache in mediatorje.

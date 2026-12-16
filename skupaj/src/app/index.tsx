@@ -5,5 +5,5 @@ export default function Index() {
   const { session, family } = useApp();
   if (!session) return <Redirect href="/prijava" />;
   if (!family) return <Redirect href="/zacetek" />;
-  return <Redirect href="/koledar" />;
+  return <Redirect href="/pregled" />;
 }

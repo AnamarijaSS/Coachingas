@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
-import { CalendarIcon, ChildrenIcon, MessageIcon, MoreIcon, WalletIcon } from '@/components/icons';
+import { CalendarIcon, ChildrenIcon, HomeIcon, MessageIcon, MoreIcon, WalletIcon } from '@/components/icons';
 import { useApp } from '@/lib/app-state';
 import { colors } from '@/lib/theme';
 
@@ -21,6 +21,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
+      <Tabs.Screen name="pregled" options={{ title: 'Danes', tabBarIcon: ({ color }) => <HomeIcon color={String(color)} /> }} />
       <Tabs.Screen name="koledar" options={{ title: 'Koledar', tabBarIcon: ({ color }) => <CalendarIcon color={String(color)} /> }} />
       <Tabs.Protected guard={privateVisible}>
         <Tabs.Screen name="sporocila" options={{ title: 'Sporočila', tabBarIcon: ({ color }) => <MessageIcon color={String(color)} /> }} />

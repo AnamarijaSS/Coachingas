@@ -4,3 +4,7 @@ project_id = "skupaj"
 [functions.stripe-webhook]
 # Stripe ne pošilja Supabase žetona; podpis preveri funkcija sama.
 verify_jwt = false
+
+[functions.obvestila]
+# Kliče jo načrtovano opravilo (cron) s skrivnostjo v glavi x-cron-secret.
+verify_jwt = false

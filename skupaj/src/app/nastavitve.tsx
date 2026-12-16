@@ -1,0 +1,155 @@
+import { useEffect, useState } from 'react';
+import { Switch, Text, View } from 'react-native';
+import { Button, Card, Chip, ErrorText, H2, Notice, P, Row, Screen } from '@/components/ui';
+import { useApp } from '@/lib/app-state';
+import { PUSH_SUPPORTED, registerPush } from '@/lib/push';
+import { errorText, supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+import type { NotificationPrefs } from '@/lib/types';
+
+const DEFAULTS: Omit<NotificationPrefs, 'user_id'> = {
+  messages_mode: 'takoj',
+  digest_hour: 18,
+  quiet_hours: true,
+  quiet_start: 21,
+  quiet_end: 7,
+  ai_enabled: true,
+};
+
+const MODES: { id: NotificationPrefs['messages_mode']; label: string; hint: string }[] = [
+  { id: 'takoj', label: 'Takoj', hint: 'Obvestilo ob vsakem novem sporočilu (zunaj tihega časa).' },
+  { id: 'dnevno', label: 'Enkrat na dan', hint: 'Eno obvestilo na dan ob izbrani uri. Sporočila preberete, ko ste pripravljeni.' },
+  { id: 'izklop', label: 'Brez obvestil', hint: 'Nova sporočila vidite samo, ko odprete aplikacijo.' },
+];
+
+export default function Nastavitve() {
+  const { userId, myRole, refresh } = useApp();
+  const [prefs, setPrefs] = useState<Omit<NotificationPrefs, 'user_id'>>(DEFAULTS);
+  const [used, setUsed] = useState<number | null>(null);
+  const [limit, setLimit] = useState(150);
+  const [pushInfo, setPushInfo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!userId) return;
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+    Promise.all([
+      supabase.from('notification_prefs').select('*').eq('user_id', userId).maybeSingle(),
+      supabase.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', monthStart.toISOString()),
+      supabase.from('app_settings').select('value').eq('key', 'ai_monthly_limit').maybeSingle(),
+    ]).then(([p, u, l]) => {
+      if (p.data) setPrefs({ ...DEFAULTS, ...(p.data as NotificationPrefs) });
+      setUsed(u.count ?? 0);
+      if (l.data?.value) setLimit(Number(l.data.value));
+    });
+  }, [userId]);
+
+  function change(patch: Partial<NotificationPrefs>) {
+    setSaved(false);
+    setPrefs((p) => ({ ...p, ...patch }));
+  }
+
+  async function save() {
+    setError('');
+    setBusy(true);
+    const { error: e } = await supabase
+      .from('notification_prefs')
+      .upsert({ ...prefs, user_id: userId, updated_at: new Date().toISOString() });
+    setBusy(false);
+    if (e) return setError(errorText(e));
+    setSaved(true);
+    await refresh();
+  }
+
+  async function enablePush() {
+    setPushInfo('');
+    const err = await registerPush();
+    setPushInfo(err ?? 'Obvestila so vklopljena na tem telefonu.');
+  }
+
+  return (
+    <Screen>
+      <Card>
+        <H2>Obvestila na telefon</H2>
+        {PUSH_SUPPORTED ? (
+          <Button variant="secondary" title="Vklopi obvestila na tem telefonu" onPress={enablePush} />
+        ) : (
+          <P small muted>V spletni različici so obvestila na zaslonu Danes. Na telefon pridejo, ko namestite mobilno aplikacijo.</P>
+        )}
+        {pushInfo ? <P small>{pushInfo}</P> : null}
+        <P small muted>Obvestila nikoli ne vsebujejo besedila sporočila, zato jih nihče ne prebere z zaklenjenega zaslona.</P>
+      </Card>
+
+      {myRole !== 'caregiver' && (
+        <Card>
+          <H2>Sporočila drugega starša</H2>
+          <Row>
+            {MODES.map((m) => (
+              <Chip key={m.id} label={m.label} selected={prefs.messages_mode === m.id} onPress={() => change({ messages_mode: m.id })} />
+            ))}
+          </Row>
+          <P small muted>{MODES.find((m) => m.id === prefs.messages_mode)?.hint}</P>
+          {prefs.messages_mode === 'dnevno' && (
+            <Row>
+              {[8, 12, 18, 20].map((h) => (
+                <Chip key={h} label={`ob ${h}.00`} selected={prefs.digest_hour === h} onPress={() => change({ digest_hour: h })} />
+              ))}
+            </Row>
+          )}
+        </Card>
+      )}
+
+      <Card>
+        <ToggleRow
+          title="Tihi čas od 21.00 do 7.00"
+          detail="Ponoči obvestila počakajo do jutra. Opomniki in prošnje pridejo zjutraj."
+          value={prefs.quiet_hours}
+          onChange={(v) => change({ quiet_hours: v, quiet_start: 21, quiet_end: 7 })}
+        />
+      </Card>
+
+      {myRole === 'parent' && (
+        <Card>
+          <ToggleRow
+            title="AI pomoč"
+            detail="Predlog mirnejšega sporočila, bistvo prejetega sporočila, branje računov in obvestil vrtca. AI samo predlaga; pošljete vedno vi."
+            value={prefs.ai_enabled}
+            onChange={(v) => change({ ai_enabled: v })}
+          />
+          {used !== null && (
+            <P small muted>
+              Ta mesec: {used} od {limit} AI pomoči. Vključeno v naročnino.
+            </P>
+          )}
+          <P small muted>
+            Za AI pomoč pošljemo ponudniku samo besedilo, ki ga obdelujemo (osnutek, sporočilo, obvestilo ali fotografijo računa), brez imen staršev in e-naslovov. Ponudnik teh podatkov ne uporablja za učenje modelov.
+          </P>
+        </Card>
+      )}
+
+      <ErrorText>{error}</ErrorText>
+      {saved && (
+        <Notice tone="ok">
+          <P small>Nastavitve so shranjene.</P>
+        </Notice>
+      )}
+      <Button title="Shrani nastavitve" onPress={save} loading={busy} />
+    </Screen>
+  );
+}
+
+function ToggleRow({ title, detail, value, onChange }: { title: string; detail: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: colors.ink }}>{title}</Text>
+        <Text style={{ fontSize: 13, color: colors.muted }}>{detail}</Text>
+      </View>
+      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.borderStrong }} />
+    </View>
+  );
+}

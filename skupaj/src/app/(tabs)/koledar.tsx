@@ -7,12 +7,13 @@ import { useApp } from '@/lib/app-state';
 import { parentOn } from '@/lib/custody';
 import { MONTHS, WEEKDAYS_SHORT, formatDay, formatTime, monthGrid, toIso, todayIso } from '@/lib/dates';
 import { holidayName } from '@/lib/holidays';
+import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { EventRow, Override, Schedule, SwapRequest } from '@/lib/types';
 
 export default function Koledar() {
-  const { family, userId, canWrite, memberName, children } = useApp();
+  const { family, userId, canWrite, memberName, children, aiAvailable } = useApp();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -60,6 +61,7 @@ export default function Koledar() {
     setSwaps((w.data ?? []) as SwapRequest[]);
     setEvents((e.data ?? []) as EventRow[]);
     setUpcoming((u.data ?? []) as EventRow[]);
+    markSeen(['swap', 'swap_decided', 'swap_wait']);
   }, [family, year, month]);
 
   useFocusEffect(
@@ -225,6 +227,7 @@ export default function Koledar() {
       ))}
 
       <H2>Naslednjih 14 dni</H2>
+      {aiAvailable && <Button variant="link" title="Prepiši obvestilo vrtca ali šole v koledar" onPress={() => router.push('/obvestilo')} />}
       {upcoming.length === 0 && <P muted small>V naslednjih 14 dneh ni dogodkov.</P>}
       {upcoming.map((e) => (
         <Card key={e.id}>

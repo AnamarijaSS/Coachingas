@@ -1,6 +1,7 @@
 // Sprejema dogodke Stripe in posodablja tabelo subscriptions.
 import Stripe from "npm:stripe@23";
-import { adminClient, json, stripe } from "../_shared/common.ts";
+import { adminClient, json } from "../_shared/common.ts";
+import { stripe } from "../_shared/stripe.ts";
 
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 

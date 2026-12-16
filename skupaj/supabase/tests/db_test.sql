@@ -180,3 +180,58 @@ reset role;
 
 select public.grant_comp('tujec@test.si', 365, 'stranka coachinga');
 select pg_temp.ok((select status = 'comp' and current_period_end > now() + interval '364 days' from public.subscriptions where user_id = pg_temp.uid('tujec@test.si')), 'administrator dodeli brezplačno leto');
+
+-- ---------------------------------------------------------------------------
+-- Obvestila, AI poraba in pregled
+-- ---------------------------------------------------------------------------
+select pg_temp.login('oce@test.si');
+set role authenticated;
+select pg_temp.ok((select count(*) > 0 from public.notifications where kind = 'message'), 'oče dobi obvestilo o mamínem sporočilu');
+select pg_temp.ok((select bool_and(body not like '%lahko pišem%') from public.notifications), 'obvestilo ne razkrije vsebine sporočila');
+select pg_temp.ok((select count(*) = 0 from public.notifications where user_id <> auth.uid()), 'vsak vidi samo svoja obvestila');
+select pg_temp.fails($$insert into public.notifications (user_id, kind, title) values (auth.uid(), 'x', 'lažno')$$, 'obvestila ni mogoče ponarediti');
+select pg_temp.fails($$update public.notifications set title = 'drugače'$$, 'besedila obvestila ni mogoče spremeniti');
+update public.notifications set read_at = now() where kind = 'message';
+select pg_temp.ok((select bool_and(read_at is not null) from public.notifications where kind = 'message'), 'obvestilo se označi kot prebrano');
+select pg_temp.fails($$insert into public.ai_usage (user_id, task, model) values (auth.uid(), 'predlog', 'x')$$, 'porabe AI ni mogoče vpisati mimo strežnika');
+select pg_temp.fails($$select public.generate_reminders()$$, 'opomnikov ne more sprožiti uporabnik');
+select pg_temp.fails(format($$select public.parent_on(%L, current_date)$$, :'fam'), 'notranja funkcija urnika ni dostopna');
+insert into public.notification_prefs (messages_mode) values ('dnevno');
+select pg_temp.ok((select messages_mode = 'dnevno' from public.notification_prefs), 'starš nastavi dnevni povzetek sporočil');
+select pg_temp.fails(format($$insert into public.notification_prefs (user_id) values (%L)$$, pg_temp.uid('mama@test.si')), 'nastavitev ni mogoče pisati za drugega');
+reset role;
+
+select pg_temp.login('babica@test.si');
+set role authenticated;
+select pg_temp.ok((select count(*) = 0 from public.notifications where kind in ('message', 'expense')), 'babica ne dobi obvestil o sporočilih in stroških');
+reset role;
+
+-- Opomnik za predajo: 10. 3. 2027 so otroci pri mami, 11. 3. pri očetu.
+insert into public.custody_schedules (family_id, pattern, start_date, cycle, created_by, created_at)
+values (:'fam', 'test', '2027-03-10', array[pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si')], pg_temp.uid('mama@test.si'), now() + interval '1 minute');
+select public.generate_reminders('2027-03-10 18:00 Europe/Ljubljana') as n1 \gset
+select public.generate_reminders('2027-03-10 18:30 Europe/Ljubljana') as n2 \gset
+select pg_temp.ok((select count(*) = 3 from public.notifications where kind = 'handover'), 'opomnik za predajo dobijo oba starša in babica');
+select pg_temp.ok((select body = 'Otroci jutri pridejo k vam.' from public.notifications where kind = 'handover' and user_id = pg_temp.uid('oce@test.si')), 'oče dobi besedilo za prihod otrok');
+select pg_temp.ok(:n2 = 0, 'ponovni zagon opomnikov ne podvaja');
+select pg_temp.ok((select count(*) = 0 from public.notifications where kind = 'handover' and user_id = pg_temp.uid('coach@test.si')), 'coach ne dobi opomnika za predajo');
+select public.generate_reminders('2027-03-11 10:00 Europe/Ljubljana') as n3 \gset
+select pg_temp.ok((select count(*) = 3 from public.notifications where kind = 'handover'), 'pred 17. uro opomnika za predajo ni');
+
+select pg_temp.login('mama@test.si');
+set role authenticated;
+select public.family_stats(:'fam') as stats \gset
+select pg_temp.ok((:'stats'::jsonb ->> 'messages')::int = 3 and (:'stats'::jsonb ->> 'swaps_accepted')::int = 1, 'pregled pokaže zapis in dogovore');
+select pg_temp.ok(not (:'stats'::jsonb ->> 'chain_ok')::boolean, 'pregled opozori na ponarejeno sporočilo iz zgornjega testa');
+reset role;
+select pg_temp.login('tujec@test.si');
+set role authenticated;
+select pg_temp.fails(format($$select public.family_stats(%L)$$, :'fam'), 'tujec ne vidi pregleda družine');
+select pg_temp.fails(format($$select public.verify_message_chain(%L)$$, :'fam'), 'tujec ne more preverjati tuje verige');
+reset role;
+select pg_temp.login('oce@test.si'); set role authenticated;
+insert into public.expenses (family_id, description, amount_cents) values (:'fam', 'Copati', 1990) returning id as exp2 \gset
+reset role;
+select pg_temp.login('tujec@test.si'); set role authenticated;
+select pg_temp.fails(format($$select public.decide_expense(%L, true)$$, :'exp2'), 'tujec z naročnino ne more potrditi tujega stroška');
+reset role;

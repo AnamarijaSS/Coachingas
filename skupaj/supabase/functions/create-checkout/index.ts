@@ -1,5 +1,6 @@
 // Ustvari Stripe Checkout za letno naročnino in vrne povezavo do plačila.
-import { adminClient, appUrl, corsHeaders, json, requireUser, stripe } from "../_shared/common.ts";
+import { adminClient, appUrl, corsHeaders, json, requireUser } from "../_shared/common.ts";
+import { stripe } from "../_shared/stripe.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

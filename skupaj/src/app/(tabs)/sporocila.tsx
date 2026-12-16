@@ -5,8 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AccessBanner from '@/components/AccessBanner';
 import { LockIcon } from '@/components/icons';
 import { Button, Chip, ErrorText, Eyebrow, H1, Notice, P, Row, styles as ui } from '@/components/ui';
+import { AI_LABEL, bistvo as fetchBistvo, predlagaj, type Bistvo, type Predlog } from '@/lib/ai';
 import { useApp } from '@/lib/app-state';
 import { formatDateTime } from '@/lib/dates';
+import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { checkTone } from '@/lib/tone';
@@ -15,7 +17,7 @@ import type { Message, MessageRead, Topic } from '@/lib/types';
 
 
 export default function Sporocila() {
-  const { family, userId, canWrite, memberName } = useApp();
+  const { family, userId, canWrite, memberName, aiAvailable } = useApp();
   const [messages, setMessages] = useState<Message[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [topic, setTopic] = useState<Topic | 'all'>('all');
@@ -23,6 +25,10 @@ export default function Sporocila() {
   const [warning, setWarning] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [suggestion, setSuggestion] = useState<Predlog | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [insights, setInsights] = useState<Record<string, Bistvo | 'nalaga' | { napaka: string }>>({});
   const scroller = useRef<ScrollViewInstance>(null);
 
   const load = useCallback(async () => {
@@ -38,8 +44,12 @@ export default function Sporocila() {
     setMessages(list);
     const { data: r } = await supabase.from('message_reads').select('*').in('message_id', list.map((m) => m.id));
     setReads((r ?? []) as MessageRead[]);
+    // Že pripravljena bistva so shranjena in se ne zaračunajo znova.
+    const { data: ins } = await supabase.from('message_insights').select('message_id, data').in('message_id', list.map((m) => m.id));
+    if (ins?.length) setInsights((prev) => ({ ...Object.fromEntries(ins.map((x) => [x.message_id, x.data as Bistvo])), ...prev }));
     const unread = list.filter((m) => m.sender_id !== userId && !(r ?? []).some((x) => x.message_id === m.id && x.user_id === userId));
     if (unread.length) await supabase.rpc('mark_read', { p_ids: unread.map((m) => m.id) });
+    markSeen(['message']);
   }, [family, userId]);
 
   // Ob odprtju zaslona naloži in nato vsakih 15 s osveži, če povezava v živo zataji.
@@ -79,8 +89,35 @@ export default function Sporocila() {
     if (e) return setError(errorText(e));
     setDraft('');
     setWarning(null);
+    setSuggestion(null);
+    setReplyTo(null);
     await load();
     setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
+  }
+
+  async function suggest() {
+    setError('');
+    if (!draft.trim()) return;
+    setAiBusy(true);
+    try {
+      const { rezultat } = await predlagaj(draft, replyTo?.body);
+      setSuggestion(rezultat);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function showBistvo(m: Message) {
+    if (insights[m.id] && insights[m.id] !== 'nalaga' && !('napaka' in (insights[m.id] as object))) return;
+    setInsights((p) => ({ ...p, [m.id]: 'nalaga' }));
+    try {
+      const { rezultat } = await fetchBistvo(m.id);
+      setInsights((p) => ({ ...p, [m.id]: rezultat }));
+    } catch (e) {
+      setInsights((p) => ({ ...p, [m.id]: { napaka: errorText(e) } }));
+    }
   }
 
   const shown = topic === 'all' ? messages : messages.filter((m) => m.topic === topic);
@@ -130,6 +167,13 @@ export default function Sporocila() {
                   {mine ? 'Jaz' : memberName(m.sender_id)} · {formatDateTime(m.created_at)}
                   {mine ? (read ? ` · prebrano ${formatDateTime(read.read_at)}` : ' · še ni prebrano') : ''}
                 </Text>
+                {!mine && canWrite && (
+                  <Row style={{ gap: 2 }}>
+                    {aiAvailable && !insights[m.id] && <Button variant="link" title="Bistvo" onPress={() => showBistvo(m)} />}
+                    <Button variant="link" title="Odgovori" onPress={() => setReplyTo(m)} />
+                  </Row>
+                )}
+                <InsightCard value={insights[m.id]} onReply={canWrite ? () => setReplyTo(m) : undefined} />
               </View>
             );
           })}
@@ -144,10 +188,49 @@ export default function Sporocila() {
               ))}
               <P small muted>Poskusite opisati, kaj se je zgodilo, in predlagati rešitev. Sporočilo bo trajno shranjeno.</P>
               <Row>
-                <Button flex title="Uredim besedilo" onPress={() => setWarning(null)} />
+                {aiAvailable && <Button flex title="Predlagaj mirnejše" onPress={suggest} loading={aiBusy} />}
+                <Button flex variant={aiAvailable ? 'secondary' : 'primary'} title="Uredim sam(a)" onPress={() => setWarning(null)} />
                 <Button flex variant="secondary" title="Pošlji vseeno" onPress={() => send(draft, true)} />
               </Row>
             </Notice>
+          </View>
+        )}
+
+        {suggestion && (
+          <View style={{ paddingHorizontal: 12, paddingBottom: 8, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+            <Notice tone="ok">
+              <Text style={{ fontWeight: '600', color: colors.okInk }}>Mirnejša različica</Text>
+              {suggestion.besedilo ? (
+                <Text style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} selectable>
+                  {suggestion.besedilo}
+                </Text>
+              ) : null}
+              {suggestion.opomba ? <P small muted>{suggestion.opomba}</P> : null}
+              <P small muted>{AI_LABEL}</P>
+              <Row>
+                {suggestion.besedilo ? (
+                  <Button
+                    flex
+                    title="Uporabi predlog"
+                    onPress={() => {
+                      setDraft(suggestion.besedilo);
+                      setSuggestion(null);
+                      setWarning(null);
+                    }}
+                  />
+                ) : null}
+                <Button flex variant="secondary" title="Obdrži svoje" onPress={() => setSuggestion(null)} />
+              </Row>
+            </Notice>
+          </View>
+        )}
+
+        {replyTo && canWrite && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: colors.bgAlt }}>
+            <Text style={{ flex: 1, fontSize: 12, color: colors.muted }} numberOfLines={1}>
+              Odgovor na: {replyTo.body}
+            </Text>
+            <Button variant="link" title="Prekliči" onPress={() => setReplyTo(null)} />
           </View>
         )}
 
@@ -159,16 +242,39 @@ export default function Sporocila() {
               onChangeText={(t) => {
                 setDraft(t);
                 if (warning) setWarning(null);
+                if (suggestion) setSuggestion(null);
               }}
               placeholder={topic === 'all' ? 'Sporočilo (tema: splošno)' : 'Sporočilo'}
               placeholderTextColor={colors.faint}
               multiline
               style={[ui.input, { flex: 1, minHeight: 46, maxHeight: 140, paddingTop: 12 }]}
             />
+            {aiAvailable && <Button variant="secondary" title="Mirneje" onPress={suggest} loading={aiBusy} disabled={!draft.trim()} />}
             <Button variant="dark" title="Pošlji" onPress={() => send(draft)} loading={busy} disabled={!draft.trim()} />
           </View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+function InsightCard({ value, onReply }: { value: Bistvo | 'nalaga' | { napaka: string } | undefined; onReply?: () => void }) {
+  if (!value) return null;
+  if (value === 'nalaga') return <P small muted>Pripravljam bistvo …</P>;
+  if ('napaka' in value) return <P small muted>{value.napaka}</P>;
+  return (
+    <View
+      accessibilityLabel="Bistvo sporočila"
+      style={{ marginTop: 6, borderLeftWidth: 3, borderLeftColor: colors.otherBorder, paddingLeft: 10, gap: 3, maxWidth: '100%' }}
+    >
+      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>Bistvo (AI povzetek, izvirnik ostane zgoraj)</Text>
+      <Text style={{ fontSize: 14, color: colors.ink }}>{value.bistvo}</Text>
+      {value.vprasanja.length > 0 && (
+        <Text style={{ fontSize: 13, color: colors.ink }}>Pričakuje odgovor na: {value.vprasanja.join(' · ')}</Text>
+      )}
+      {value.roki.length > 0 && <Text style={{ fontSize: 13, color: colors.ink }}>Roki: {value.roki.join(', ')}</Text>}
+      {!value.odgovor_potreben && <Text style={{ fontSize: 12, color: colors.muted }}>Odgovor ni potreben.</Text>}
+      {value.odgovor_potreben && onReply && <Button variant="link" title="Odgovori na to" onPress={onReply} />}
+    </View>
   );
 }

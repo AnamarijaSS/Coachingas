@@ -7,6 +7,7 @@ import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from 
 import { useApp } from '@/lib/app-state';
 import { formatDay } from '@/lib/dates';
 import { CATEGORIES, balanceFor, formatEur } from '@/lib/money';
+import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Expense, Settlement } from '@/lib/types';
@@ -26,6 +27,7 @@ export default function Stroski() {
     ]);
     if (e.error || s.error) setError(errorText(e.error || s.error));
     setExpenses((e.data ?? []) as Expense[]);
+    markSeen(['expense', 'expense_decided', 'expense_wait']);
     setSettlements((s.data ?? []) as Settlement[]);
   }, [family]);
 

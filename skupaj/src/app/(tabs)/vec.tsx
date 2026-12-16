@@ -3,10 +3,11 @@ import { Pressable, Text } from 'react-native';
 import { Card, Eyebrow, H1, H2, P, Screen, Button } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { subscriptionText } from '@/lib/subscription-text';
+import { unregisterPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-function LinkRow({ title, detail, href }: { title: string; detail?: string; href: '/druzina' | '/narocnina' | '/izvoz' | '/urnik' }) {
+function LinkRow({ title, detail, href }: { title: string; detail?: string; href: '/druzina' | '/narocnina' | '/izvoz' | '/urnik' | '/nastavitve' }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(href)} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.bgAlt }}>
       <Text style={{ fontSize: 16, color: colors.ink, fontWeight: '500' }}>{title} ›</Text>
@@ -25,11 +26,15 @@ export default function Vec() {
       <Card>
         <H2>Nastavitve</H2>
         <LinkRow title="Družina in povabila" detail="Člani, povabilo drugega starša, babice ali strokovnjaka" href="/druzina" />
+        <LinkRow title="Obvestila in AI pomoč" detail="Tihi čas, sporočila enkrat na dan, AI pomoč" href="/nastavitve" />
         {myRole === 'parent' && <LinkRow title="Naročnina" detail={subscriptionText(subscription)} href="/narocnina" />}
         {myRole !== 'caregiver' && <LinkRow title="Izvoz sporočil" detail="PDF s kontrolnimi vsotami za preverjanje" href="/izvoz" />}
         {canWrite && <LinkRow title="Urnik bivanja" detail="Vzorec in začetek urnika" href="/urnik" />}
       </Card>
-      <Button variant="secondary" title="Odjava" onPress={() => supabase.auth.signOut()} />
+      <Button variant="secondary" title="Odjava" onPress={async () => {
+          await unregisterPush();
+          await supabase.auth.signOut();
+        }} />
       <P small muted>Skupaj · podatki so shranjeni v EU.</P>
     </Screen>
   );

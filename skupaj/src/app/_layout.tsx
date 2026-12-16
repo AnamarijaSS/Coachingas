@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { router, Stack, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -23,8 +24,21 @@ function useWebFonts() {
   }, []);
 }
 
+// Dotik obvestila na telefonu odpre pravi zaslon.
+function usePushLinks(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled || Platform.OS === 'web') return;
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const link = r.notification.request.content.data?.link;
+      if (typeof link === 'string' && link.startsWith('/')) router.push(link as Href);
+    });
+    return () => sub.remove();
+  }, [enabled]);
+}
+
 function Navigator() {
   const { loading, session, family } = useApp();
+  usePushLinks(!!session && !!family);
   if (loading) return <Loading />;
   const signedIn = !!session;
   const header = {
@@ -52,6 +66,8 @@ function Navigator() {
         <Stack.Screen name="dogodek" options={{ ...header, title: 'Nov dogodek' }} />
         <Stack.Screen name="strosek" options={{ ...header, title: 'Nov strošek' }} />
         <Stack.Screen name="druzina" options={{ ...header, title: 'Družina in povabila' }} />
+        <Stack.Screen name="obvestilo" options={{ ...header, title: 'Obvestilo v koledar' }} />
+        <Stack.Screen name="nastavitve" options={{ ...header, title: 'Obvestila in AI pomoč' }} />
       </Stack.Protected>
     </Stack>
   );

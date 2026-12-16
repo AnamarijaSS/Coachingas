@@ -17,6 +17,8 @@ type AppState = {
   canWrite: boolean;
   otherParent: Member | null;
   priceLabel: string;
+  /** AI pomoč je na voljo: starš z naročnino, AI vklopljen globalno in v nastavitvah. */
+  aiAvailable: boolean;
   refresh: () => Promise<void>;
   memberName: (userId: string | null | undefined) => string;
 };
@@ -39,6 +41,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [kids, setKids] = useState<Child[]>([]);
   const [priceLabel, setPriceLabel] = useState('150 € na leto');
+  const [aiOn, setAiOn] = useState(true);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -60,13 +63,16 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       return;
     }
     try {
-      const [subRes, memRes, priceRes] = await Promise.all([
+      const [subRes, memRes, settingsRes, prefsRes] = await Promise.all([
         supabase.from('subscriptions').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('family_members').select('family_id, families(id, name, created_by)').eq('user_id', userId).limit(1),
-        supabase.from('app_settings').select('value').eq('key', 'price_label').maybeSingle(),
+        supabase.from('app_settings').select('key, value').in('key', ['price_label', 'ai_enabled']),
+        supabase.from('notification_prefs').select('ai_enabled').eq('user_id', userId).maybeSingle(),
       ]);
       setSubscription((subRes.data as Subscription) ?? null);
-      if (priceRes.data?.value) setPriceLabel(String(priceRes.data.value));
+      const setting = (k: string) => settingsRes.data?.find((r) => r.key === k)?.value;
+      if (setting('price_label')) setPriceLabel(String(setting('price_label')));
+      setAiOn(setting('ai_enabled') !== false && prefsRes.data?.ai_enabled !== false);
 
       const fam = (memRes.data?.[0] as unknown as { families: Family } | undefined)?.families ?? null;
       setFamily(fam);
@@ -100,6 +106,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
   const value = useMemo<AppState>(() => {
     const me = members.find((m) => m.user_id === userId) ?? null;
     const hasAccess = subscriptionActive(subscription);
+    const canWrite = me?.role === 'parent' && hasAccess;
     return {
       loading: !authReady || (userId !== null && loadedFor !== userId),
       session,
@@ -110,7 +117,8 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       members,
       children: kids,
       myRole: me?.role ?? null,
-      canWrite: me?.role === 'parent' && hasAccess,
+      canWrite,
+      aiAvailable: canWrite && aiOn,
       otherParent: members.find((m) => m.role === 'parent' && m.user_id !== userId) ?? null,
       priceLabel,
       refresh,
@@ -121,7 +129,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         return m?.label || m?.profile?.display_name || 'Član';
       },
     };
-  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, priceLabel, refresh]);
+  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, priceLabel, aiOn, refresh]);
 
   return <Ctx.Provider value={value}>{content}</Ctx.Provider>;
 }
