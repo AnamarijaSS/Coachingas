@@ -49,3 +49,4 @@ supabase/.temp/
 # Ključ Firebase za pošiljanje obvestil (skrivnost, naloži se v EAS)
 *firebase-adminsdk*.json
 service-account*.json
+deno.lock
