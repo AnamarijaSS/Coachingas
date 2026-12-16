@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
-import { Button, Card, ErrorText, Field, H2, Notice, P, Screen } from '@/components/ui';
+import { Platform, View } from 'react-native';
+import { Button, Card, Check, Chip, ErrorText, Field, H2, Notice, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { formatEur } from '@/lib/money';
 import { subscriptionText } from '@/lib/subscription-text';
-import type { FamilyStats } from '@/lib/types';
+import type { FamilyStats, PlanId } from '@/lib/types';
+import { colors } from '@/lib/theme';
 import { errorText, supabase } from '@/lib/supabase';
 
 // Apple zahteva nakup v aplikaciji za digitalne naročnine. Dokler ga ne dodamo,
@@ -20,7 +21,10 @@ async function openUrl(url: string) {
 
 export default function Narocnina() {
   const params = useLocalSearchParams<{ placilo?: string }>();
-  const { subscription, hasAccess, priceLabel, refresh, family } = useApp();
+  const { subscription, hasAccess, plans, refresh, family, otherParent, memberName } = useApp();
+  const [chosen, setChosen] = useState<PlanId>('standard');
+  const [years, setYears] = useState<1 | 2>(1);
+  const [forBoth, setForBoth] = useState(false);
   const [stats, setStats] = useState<FamilyStats | null>(null);
   const [aiUsed, setAiUsed] = useState<number | null>(null);
 
@@ -58,7 +62,8 @@ export default function Narocnina() {
     setError('');
     setBusy(kind);
     try {
-      const { data, error: e } = await supabase.functions.invoke(fn, { body: {} });
+      const body = fn === 'create-checkout' ? { plan: chosen, leta: years, za_oba: forBoth && !!otherParent } : {};
+      const { data, error: e } = await supabase.functions.invoke(fn, { body });
       if (e) {
         const ctx = (e as { context?: Response }).context;
         const detail = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
@@ -116,21 +121,52 @@ export default function Narocnina() {
       <ErrorText>{error}</ErrorText>
 
       {!isComp && !isPaidActive && (
-        <Card>
-          <H2>Letna naročnina</H2>
-          <P>{priceLabel} za vsakega starša. Vključuje koledar, sporočila z zapisom, stroške, kartoteko otrok, izvoz, opomnike in AI pomoč pri pisanju, računih in obvestilih vrtca.</P>
-          <P small muted>Vsak starš plača svojo naročnino, zato nihče ni odvisen od plačila drugega. Preklic je mogoč kadar koli.</P>
+        <>
+          <H2>Izberite paket</H2>
+          <Row>
+            <Chip label="1 leto" selected={years === 1} onPress={() => setYears(1)} />
+            <Chip label="2 leti, 8 % ceneje" selected={years === 2} onPress={() => setYears(2)} />
+          </Row>
+          {plans.map((p) => {
+            const selected = chosen === p.id;
+            const price = years === 2 ? p.cena_2 : p.cena_1;
+            return (
+              <Card key={p.id}>
+                <View style={{ borderLeftWidth: 4, borderLeftColor: selected ? colors.accent : 'transparent', paddingLeft: 10, gap: 6 }}>
+                  <H2>
+                    {p.ime}
+                    {p.priljubljen ? ' · najbolj priljubljen' : ''}
+                  </H2>
+                  <P>
+                    {price} € {years === 2 ? 'za 2 leti' : 'na leto'} za starša{forBoth && otherParent ? `, za oba ${price * 2} €` : ''}
+                  </P>
+                  <P small muted>{p.opis}</P>
+                  <Chip label={selected ? 'Izbrano' : 'Izberi'} selected={selected} onPress={() => setChosen(p.id)} />
+                </View>
+              </Card>
+            );
+          })}
+          {otherParent && (
+            <Check
+              label={`Plačam tudi za: ${memberName(otherParent.user_id)}`}
+              checked={forBoth}
+              onChange={setForBoth}
+            >
+              <P small muted>Drugi starš dobi enak paket in lahko piše brez lastnega plačila. Če že ima svojo naročnino, plačate samo zase.</P>
+            </Check>
+          )}
+          <P small muted>Cene vključujejo DDV. Preklic je mogoč kadar koli; zapisi ostanejo vaši in jih lahko berete ter izvozite tudi brez naročnine.</P>
           {PAYMENTS_IN_APP ? (
             <Button title="Plačaj s kartico" onPress={() => invoke('create-checkout', 'pay')} loading={busy === 'pay'} />
           ) : (
             <P small>Naročnino uredite v spletni različici aplikacije. Ko je plačana, velja tudi na tem telefonu.</P>
           )}
-        </Card>
+        </>
       )}
 
       {isPaidActive && isStripe && (
         <P small muted>
-          Naročnina se podaljša samodejno. Teden dni prej vas opomnimo. Če jo prekličete, zapisi ostanejo vaši: berete in izvozite jih lahko kadar koli.
+          Naročnina se podaljša samodejno. Teden dni prej vas opomnimo. Paket zamenjate v portalu za plačila. Če jo prekličete, zapisi ostanejo vaši: berete in izvozite jih lahko kadar koli.
         </P>
       )}
       {isStripe && PAYMENTS_IN_APP && (

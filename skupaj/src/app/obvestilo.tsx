@@ -11,7 +11,8 @@ import { colors } from '@/lib/theme';
 // Obvestilo vrtca ali šole (iz e-pošte, eAsistenta, Viber skupine) postane predlog dogodkov.
 // Starš izbere, kaj gre v skupni koledar; tako oba vesta za isti izlet, roditeljski sestanek ali plačilo.
 export default function Obvestilo() {
-  const { family, children, canWrite, aiAvailable } = useApp();
+  const { family, children, canWrite, aiAvailable: aiOn, can } = useApp();
+  const aiAvailable = aiOn && can('premium');
   const [text, setText] = useState('');
   const [found, setFound] = useState<(NajdenDogodek & { izbran: boolean })[] | null>(null);
   const [busy, setBusy] = useState<'read' | 'save' | null>(null);
@@ -63,7 +64,12 @@ export default function Obvestilo() {
   }
 
   if (!canWrite) return <Screen><P>Dogodke lahko doda starš z aktivno naročnino.</P></Screen>;
-  if (!aiAvailable) return <Screen><P>AI pomoč je izklopljena. Dogodek lahko dodate ročno v koledarju.</P></Screen>;
+  if (!aiAvailable)
+    return (
+      <Screen>
+        <P>{aiOn ? 'Branje obvestil vrtca in šole je vključeno v paket Premium. Paket zamenjate v Naročnini.' : 'AI pomoč je izklopljena.'} Dogodek lahko dodate ročno v koledarju.</P>
+      </Screen>
+    );
 
   return (
     <Screen>

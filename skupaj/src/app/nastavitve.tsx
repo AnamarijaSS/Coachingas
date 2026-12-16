@@ -14,6 +14,7 @@ const DEFAULTS: Omit<NotificationPrefs, 'user_id'> = {
   quiet_start: 21,
   quiet_end: 7,
   ai_enabled: false,
+  manj_stika: false,
 };
 
 const MODES: { id: NotificationPrefs['messages_mode']; label: string; hint: string }[] = [
@@ -74,8 +75,27 @@ export default function Nastavitve() {
     setPushInfo(err ?? 'Obvestila so vklopljena na tem telefonu.');
   }
 
+  function toggleLowContact(v: boolean) {
+    change(v ? { manj_stika: true, messages_mode: 'dnevno', quiet_hours: true, quiet_start: 21, quiet_end: 7 } : { manj_stika: false, messages_mode: 'takoj' });
+  }
+
   return (
     <Screen>
+      {myRole === 'parent' && (
+        <Card>
+          <ToggleRow
+            title="Način Manj stika"
+            detail="Za čas, ko potrebujete razdaljo od nekdanjega partnerja, o otrocih pa se morata še vedno dogovarjati."
+            value={prefs.manj_stika}
+            onChange={toggleLowContact}
+          />
+          <P small muted>
+            Ko je vklopljen: sporočila drugega starša dobite v enem obvestilu na dan, ponoči je tiho, drugi starš ne vidi, kdaj ste sporočilo prebrali, in mora vsakemu sporočilu izbrati temo, ki zadeva otroke. Če vklopite AI pomoč, lahko ob vsakem sporočilu odprete tudi njegovo bistvo: kaj drugi starš sprašuje in do kdaj.
+          </P>
+          <P small muted>Drugi starš v aplikaciji ne vidi imena tega načina, samo navodilo, da izbere temo.</P>
+        </Card>
+      )}
+
       <Card>
         <H2>Obvestila na telefon</H2>
         {PUSH_SUPPORTED ? (
@@ -134,8 +154,8 @@ export default function Nastavitve() {
           {otherParent && (
             <P small muted>
               {peerAi
-                ? `Drugi starš uporablja AI pomoč.${prefs.ai_enabled ? '' : ' Bistvo njegovih sporočil je na voljo, ko jo vklopite tudi vi.'}`
-                : 'Drugi starš AI pomoči ne uporablja, zato bistvo njegovih sporočil ni na voljo. Ostala AI pomoč deluje.'}
+                ? `Drugi starš uporablja AI pomoč.${prefs.ai_enabled ? '' : ' Bistvo sporočil drugega starša je na voljo, ko jo vklopite tudi vi.'}`
+                : 'Drugi starš AI pomoči ne uporablja, zato bistvo sporočil drugega starša ni na voljo. Ostala AI pomoč deluje.'}
             </P>
           )}
         </Card>

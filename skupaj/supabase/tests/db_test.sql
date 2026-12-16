@@ -275,3 +275,69 @@ set role service_role;
 select pg_temp.ok(not public.cron_secret_ok('a'), 'brez skrivnosti v Vaultu se obvestila ne sprožijo');
 reset role;
 select pg_temp.ok(public.run_obvestila() is null, 'brez nastavitve načrtovano opravilo ne kliče ničesar');
+
+-- ---------------------------------------------------------------------------
+-- Paketi
+-- ---------------------------------------------------------------------------
+select pg_temp.ok((select plan = 'premium' from public.subscriptions where user_id = pg_temp.uid('nova@test.si')), 'preizkus začne s paketom premium');
+select pg_temp.ok(public.plan_of(pg_temp.uid('nova@test.si')) = 'premium', 'paket velja med preizkusom');
+insert into public.promo_codes (code, note, max_uses, plan) values ('OSNOVA01', 'test', 1, 'osnovni');
+select pg_temp.login('brez@test.si'); set role authenticated;
+select public.redeem_code('OSNOVA01');
+select pg_temp.ok((select plan = 'osnovni' and status = 'comp' from public.subscriptions where user_id = auth.uid()), 'darilna koda dodeli paket, zapisan pri kodi');
+select pg_temp.fails($$update public.subscriptions set plan = 'premium' where user_id = auth.uid()$$, 'uporabnik si ne more sam zvišati paketa');
+select pg_temp.fails(format($$select public.sync_partner(auth.uid(), %L, 'active', 'premium', now() + interval '1 year')$$, pg_temp.uid('tujec@test.si')), 'uporabnik si ne more sam dodeliti kritja');
+reset role;
+select pg_temp.ok(public.plan_allows(pg_temp.uid('brez@test.si'), 'osnovni') and not public.plan_allows(pg_temp.uid('brez@test.si'), 'standard'), 'osnovni paket ne vključuje funkcij standarda');
+update public.subscriptions set status = 'expired', current_period_end = now() - interval '1 day' where user_id = pg_temp.uid('brez@test.si');
+select pg_temp.ok(public.plan_of(pg_temp.uid('brez@test.si')) is null and not public.plan_allows(pg_temp.uid('brez@test.si'), 'osnovni'), 'brez veljavne naročnine ni paketa');
+
+-- ---------------------------------------------------------------------------
+-- Način Manj stika
+-- ---------------------------------------------------------------------------
+update public.subscriptions set status = 'active', source = 'stripe', plan = 'standard', current_period_end = now() + interval '1 year'
+ where user_id in (pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'));
+select pg_temp.login('oce@test.si'); set role authenticated;
+update public.notification_prefs set manj_stika = true, messages_mode = 'dnevno' where user_id = auth.uid();
+select pg_temp.ok(not public.peer_low_contact(:'fam'), 'starš v načinu Manj stika ne dobi omejitev zase');
+reset role;
+
+select pg_temp.login('mama@test.si'); set role authenticated;
+select pg_temp.ok(public.peer_low_contact(:'fam'), 'drugi starš vidi, da je vklopljen način Manj stika');
+select pg_temp.fails(format($$insert into public.messages (family_id, body) values (%L, 'Kako si kaj?')$$, :'fam'), 'sporočilo brez teme ni dovoljeno, ko ima prejemnik Manj stika');
+insert into public.messages (family_id, topic, body) values (:'fam', 'school', 'Roditeljski sestanek je v torek ob 17.00.') returning id as lc_msg \gset
+reset role;
+
+select pg_temp.login('oce@test.si'); set role authenticated;
+select public.mark_read(array[:'lc_msg']::uuid[]);
+select pg_temp.ok((select count(*) = 1 from public.message_reads where message_id = :'lc_msg'), 'starš v načinu Manj stika vidi svoj čas branja');
+insert into public.messages (family_id, body) values (:'fam', 'Hvala za obvestilo.');
+select pg_temp.ok(true, 'starš v načinu Manj stika sam lahko piše brez teme');
+reset role;
+
+select pg_temp.login('mama@test.si'); set role authenticated;
+select pg_temp.ok((select count(*) = 0 from public.message_reads where message_id = :'lc_msg'), 'drugi starš ne vidi, kdaj je bilo sporočilo prebrano');
+reset role;
+select pg_temp.login('coach@test.si'); set role authenticated;
+select pg_temp.ok((select count(*) = 1 from public.message_reads where message_id = :'lc_msg'), 'strokovnjak vidi čas branja');
+reset role;
+select pg_temp.login('tujec@test.si'); set role authenticated;
+select pg_temp.fails(format($$select public.peer_low_contact(%L)$$, :'fam'), 'tujec ne vidi nastavitev družine');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Plačilo za drugega starša
+-- ---------------------------------------------------------------------------
+select pg_temp.ok(public.partner_of(pg_temp.uid('mama@test.si'), :'fam') = pg_temp.uid('oce@test.si'), 'drugi starš v družini je najden');
+select pg_temp.ok(public.partner_of(pg_temp.uid('coach@test.si'), :'fam') is null, 'opazovalec ne more plačati za starša');
+select pg_temp.ok(public.partner_of(pg_temp.uid('tujec@test.si'), :'fam') is null, 'tujec ne more plačati za starša');
+select pg_temp.ok(not public.sync_partner(pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'), 'active', 'premium', now() + interval '1 year'), 'lastne plačane naročnine drugega starša kritje ne prepiše');
+update public.subscriptions set status = 'expired', source = 'trial', current_period_end = now() - interval '1 day' where user_id = pg_temp.uid('oce@test.si');
+select pg_temp.ok(public.sync_partner(pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'), 'active', 'premium', now() + interval '1 year'), 'plačnik pokrije drugega starša');
+select pg_temp.ok((select source = 'partner' and plan = 'premium' and covered_by = pg_temp.uid('mama@test.si') from public.subscriptions where user_id = pg_temp.uid('oce@test.si')), 'kritje zapiše paket in plačnika');
+select pg_temp.ok(public.has_access(pg_temp.uid('oce@test.si')), 'pokriti starš lahko piše');
+select pg_temp.ok(not public.sync_partner(pg_temp.uid('tujec@test.si'), pg_temp.uid('oce@test.si'), 'active', 'osnovni', now() + interval '1 year'), 'veljavnega kritja ne more prevzeti drug plačnik');
+select pg_temp.ok(public.end_partner_cover(pg_temp.uid('mama@test.si')) = 1, 'ob preklicu plačnika se kritje konča');
+select pg_temp.ok(not public.has_access(pg_temp.uid('oce@test.si')), 'po koncu kritja drugi starš bere, ne piše');
+select public.grant_comp('oce@test.si', null, 'test', 'standard');
+select pg_temp.ok(not public.sync_partner(pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'), 'active', 'premium', now() + interval '1 year'), 'brezplačnega računa kritje ne prepiše');

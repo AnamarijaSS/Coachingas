@@ -12,7 +12,8 @@ Funkcije:
 - **Danes**: kdo ima otroke danes, naslednja predaja, kaj čaka na vas, obvestila, prvi koraki za nove družine in pregled skupnega zapisa.
 - **AI pomoč** (vključena v naročnino, neobvezna, samo s soglasjem): mirnejša različica osnutka po metodi BIFF, bistvo prejetega sporočila (izvirnik ostane viden), branje računa s fotografije, obvestilo vrtca ali šole v koledar. AI samo predlaga; pošlje, shrani ali doda vedno starš.
 - **Obvestila**: nova sporočila, prošnje, stroški, predaja jutri, odprte zadeve po 3 oz. 7 dneh, konec preizkusa, podaljšanje naročnine 7 dni prej. Tihi čas, sporočila enkrat na dan, besedila brez vsebine sporočil.
-- **Naročnina**: 150 € na leto za vsakega starša, 14 dni preizkusa, darilne kode za brezplačne račune. Brez naročnine ostane dostop za branje in izvoz.
+- **Paketi** (na starša, z DDV): Osnovni 79 € na leto, Standard 119 € (AI pomoč pri tonu, bistvo prejetih sporočil, čas branja), Premium 169 € (branje računov in obvestil vrtca). Za dve leti 8 % ceneje. En starš lahko plača za oba. 14 dni preizkusa s paketom Premium, darilne kode za brezplačne račune. Brez naročnine ostane dostop za branje in izvoz.
+- **Način Manj stika** (v vseh paketih): en gumb za čas po razhodu. Obvestila enkrat na dan, tihi čas, drugi starš ne vidi, kdaj ste prebrali, in vsako sporočilo mora imeti temo, ki zadeva otroke.
 
 Ozadje odločitev (potrebe staršev v hudem konfliktu, trg, stroški in marža): [docs/ai-in-zadrzevanje.md](docs/ai-in-zadrzevanje.md).
 
@@ -44,13 +45,21 @@ Vsa pravila (kdo kaj vidi, kdo sme pisati, nespremenljivost zapisov, naročnina)
 
 ## 2. Stripe
 
-1. V Stripe ustvarite izdelek **Nestalong, letna naročnina** s ponavljajočo ceno **150 EUR na leto**.
+1. V Stripe ustvarite tri izdelke, **Nestalong Osnovni**, **Nestalong Standard** in **Nestalong Premium**, vsak z dvema ponavljajočima cenama:
+
+   | Izdelek | Cena na 1 leto | Cena na 2 leti (Billing period: every 2 years) |
+   |---|---|---|
+   | Osnovni | 79 EUR | 145 EUR |
+   | Standard | 119 EUR | 219 EUR |
+   | Premium | 169 EUR | 311 EUR |
+
    Ali je cena z DDV ali brez, določite pri ceni (Tax behavior) in z računovodjo.
+   Plačilo za oba starša je ista cena s količino 2, zato dodatne cene ne potrebujete.
 2. Skrivnosti za funkcije:
    ```bash
    npx supabase secrets set \
      STRIPE_SECRET_KEY=sk_live_... \
-     STRIPE_PRICE_ID=price_... \
+     STRIPE_PRICES='{"osnovni_1":"price_...","osnovni_2":"price_...","standard_1":"price_...","standard_2":"price_...","premium_1":"price_...","premium_2":"price_..."}' \
      STRIPE_WEBHOOK_SECRET=whsec_... \
      APP_URL=https://app.nestalong.com \
      STRIPE_AUTOMATIC_TAX=false
@@ -61,7 +70,9 @@ Vsa pravila (kdo kaj vidi, kdo sme pisati, nespremenljivost zapisov, naročnina)
 3. V Stripe › Developers › Webhooks dodajte naslov
    `https://<ref-projekta>.supabase.co/functions/v1/stripe-webhook` z dogodki
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
-4. V Stripe › Settings › Billing › Customer portal vklopite preklic naročnine in prenos računov.
+4. V Stripe › Settings › Billing › Customer portal vklopite preklic naročnine, prenos računov in **zamenjavo paketa**
+   (Subscriptions › Customers can switch plans; dodajte vse tri izdelke). Zamenjavo količine pustite izklopljeno:
+   plačilo za drugega starša se začne samo v aplikaciji, ker mora aplikacija vedeti, za koga plačujete.
 
 ## 3. AI pomoč, obvestila in pravni del
 
@@ -181,7 +192,10 @@ Darilna koda (npr. za pilotne družine ali stranke coachinga), v SQL urejevalnik
 
 ```sql
 -- 20 brezplačnih računov za vedno
-insert into promo_codes (code, note, max_uses) values ('PILOT2027', 'pilotne družine', 20);
+insert into promo_codes (code, note, max_uses) values ('PILOT2027', 'pilotne družine', 20);   -- paket Premium
+
+-- koda za določen paket
+insert into promo_codes (code, note, max_uses, plan) values ('MEDIATOR10', 'paket za mediatorja', 20, 'standard');
 
 -- ena koda, brezplačno leto
 insert into promo_codes (code, note, max_uses, duration_days) values ('DARILO-ANA', 'stranka', 1, 365);
@@ -194,21 +208,24 @@ Neposredna dodelitev obstoječemu uporabniku:
 ```sql
 select grant_comp('ime@primer.si');                     -- za vedno
 select grant_comp('ime@primer.si', 365, 'stranka');     -- za eno leto
+select grant_comp('ime@primer.si', null, 'stranka', 'standard');  -- za vedno, paket Standard (privzeto Premium)
 ```
 
 Cena in preizkusno obdobje:
 
 ```sql
-update app_settings set value = '"120 € na leto"' where key = 'price_label';  -- besedilo v aplikaciji
+-- cene in opisi paketov, kot jih vidi starš (cena_1 = 1 leto, cena_2 = 2 leti, v EUR z DDV)
+select value from app_settings where key = 'plans';
+update app_settings set value = jsonb_set(value, '{1,cena_1}', '129') where key = 'plans';  -- Standard na 129 €
 update app_settings set value = '30' where key = 'trial_days';                -- novi uporabniki
 ```
-Znesek, ki se dejansko zaračuna, spremenite v Stripu (nova cena in nov `STRIPE_PRICE_ID`).
+Znesek, ki se dejansko zaračuna, spremenite v Stripu (nova cena in nov ID v `STRIPE_PRICES`). Besedilo v aplikaciji in cena v Stripu morata biti enaka.
 
 ## Testi
 
 ```bash
 npm run typecheck   # TypeScript
-npm run test:db     # 83 testov pravil dostopa, nespremenljivosti, obvestil, AI porabe in soglasij (potreben Docker)
+npm run test:db     # 109 testov pravil dostopa, nespremenljivosti, obvestil, AI porabe, soglasij, paketov in načina Manj stika (potreben Docker)
 ```
 
 ## Kaj še manjka pred javnim zagonom

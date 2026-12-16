@@ -1,6 +1,7 @@
 // Sprejema dogodke Stripe in posodablja tabelo subscriptions.
 import Stripe from "npm:stripe@23";
 import { adminClient, json } from "../_shared/common.ts";
+import { isPlan, planForPrice } from "../_shared/plans.ts";
 import { stripe } from "../_shared/stripe.ts";
 
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
@@ -51,14 +52,33 @@ async function syncSubscription(sub: Stripe.Subscription) {
   };
   const compActive = current?.status === "comp" &&
     (!current.current_period_end || new Date(current.current_period_end) > new Date());
+  // Paket iz cene (velja tudi po menjavi paketa v portalu), sicer iz podatkov ob nakupu.
+  const item = sub.items?.data?.[0];
+  const plan = planForPrice(item?.price?.id) ?? (isPlan(sub.metadata?.plan) ? sub.metadata.plan : null);
+  const end = periodEnd(sub);
   // Brezplačnega računa plačilo ne prepiše.
   if (status && !compActive) {
     update.status = status;
     update.source = "stripe";
-    update.current_period_end = periodEnd(sub);
+    update.covered_by = null;
+    update.current_period_end = end;
+    if (plan) update.plan = plan;
   }
   const { error } = await admin.from("subscriptions").update(update).eq("user_id", userId);
   if (error) throw error;
+
+  // Plačilo za drugega starša: dva sedeža pokrijeta tudi njega, en sedež ali preklic kritje konča.
+  const partnerId = sub.metadata?.partner_user_id;
+  const coversPartner = !!partnerId && (item?.quantity ?? 1) >= 2 && (status === "active" || status === "past_due");
+  if (coversPartner && plan) {
+    const { error: pe } = await admin.rpc("sync_partner", {
+      p_payer: userId, p_partner: partnerId, p_status: status, p_plan: plan, p_period_end: end,
+    });
+    if (pe) throw pe;
+  } else if (status) {
+    const { error: ee } = await admin.rpc("end_partner_cover", { p_payer: userId });
+    if (ee) throw ee;
+  }
 }
 
 Deno.serve(async (req) => {

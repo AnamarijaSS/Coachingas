@@ -12,7 +12,8 @@ import { errorText, supabase } from '@/lib/supabase';
 import type { Expense } from '@/lib/types';
 
 export default function Strosek() {
-  const { family, children, canWrite, aiAvailable } = useApp();
+  const { family, children, canWrite, aiAvailable: aiOn, can } = useApp();
+  const aiAvailable = aiOn && can('premium');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<Expense['category']>('other');

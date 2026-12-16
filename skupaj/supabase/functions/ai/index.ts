@@ -21,6 +21,14 @@ const NOTE =
 
 const str = { type: "string" };
 
+// Najnižji paket za posamezno AI pomoč (enako kot v ceniku v app_settings.plans).
+const TASK_PLAN: Record<Task, "standard" | "premium"> = {
+  predlog: "standard",
+  bistvo: "standard",
+  racun: "premium",
+  obvestilo: "premium",
+};
+
 const SPECS: Record<Task, Spec> = {
   predlog: {
     system: [
@@ -172,6 +180,11 @@ Deno.serve(async (req) => {
     if (enabled === false) throw new UserError("AI pomoč je začasno izklopljena.", 503);
     if (!parent) throw new UserError("AI pomoč je na voljo staršem.", 403);
     if (!access) throw new UserError("AI pomoč je vključena v naročnino. Brez nje lahko zapise berete in izvozite.", 402);
+    const minPlan = TASK_PLAN[task];
+    const { data: allowed } = await admin.rpc("plan_allows", { uid: user.id, p_min: minPlan });
+    if (!allowed) {
+      throw new UserError(`Ta AI pomoč je vključena v paket ${minPlan === "premium" ? "Premium" : "Standard"}. Paket zamenjate v Naročnini.`, 402);
+    }
     if (!prefs?.ai_enabled || !prefs.ai_consent_at) {
       throw new UserError("AI pomoč ni vklopljena. Vklopite jo v Več › Obvestila in AI pomoč.", 403);
     }

@@ -1,9 +1,22 @@
 export type Role = 'parent' | 'caregiver' | 'observer';
 
+export type PlanId = 'osnovni' | 'standard' | 'premium';
+
+export type PlanInfo = {
+  id: PlanId;
+  ime: string;
+  cena_1: number;
+  cena_2: number;
+  opis: string;
+  priljubljen?: boolean;
+};
+
 export type Subscription = {
   user_id: string;
   status: 'trialing' | 'active' | 'past_due' | 'canceled' | 'comp' | 'expired';
-  source: 'trial' | 'stripe' | 'comp';
+  source: 'trial' | 'stripe' | 'comp' | 'partner';
+  plan: PlanId;
+  covered_by: string | null;
   current_period_end: string | null;
   stripe_customer_id: string | null;
   comp_reason: string | null;
@@ -168,6 +181,7 @@ export type NotificationPrefs = {
   quiet_end: number;
   ai_enabled: boolean;
   ai_consent_at?: string | null;
+  manj_stika: boolean;
 };
 
 export type FamilyStats = {

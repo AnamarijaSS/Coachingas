@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from './supabase';
-import type { Child, Family, Member, Role, Subscription } from './types';
+import type { Child, Family, Member, PlanId, PlanInfo, Role, Subscription } from './types';
 
 type AppState = {
   loading: boolean;
@@ -16,7 +16,16 @@ type AppState = {
   /** Starš z aktivno naročnino. */
   canWrite: boolean;
   otherParent: Member | null;
-  priceLabel: string;
+  /** Cenik paketov iz baze (cene z DDV). */
+  plans: PlanInfo[];
+  /** Paket, ki trenutno velja, ali null brez naročnine. */
+  plan: PlanId | null;
+  /** Ali paket vključuje funkcije danega paketa (npr. can('standard')). */
+  can: (min: PlanId) => boolean;
+  /** Uporabnik ima vklopljen način Manj stika. */
+  lowContact: boolean;
+  /** Drugi starš ima vklopljen način Manj stika: sporočila morajo imeti temo. */
+  peerLowContact: boolean;
   /** AI pomoč je na voljo: starš z naročnino, AI vklopljen globalno in uporabnik je dal soglasje. */
   aiAvailable: boolean;
   /** Uporabnik je dal soglasje za AI pomoč (ne glede na naročnino). */
@@ -30,6 +39,10 @@ type AppState = {
 };
 
 const Ctx = createContext<AppState | null>(null);
+
+export function planRank(p: PlanId | null | undefined): number {
+  return p === 'premium' ? 3 : p === 'standard' ? 2 : p === 'osnovni' ? 1 : 0;
+}
 
 export function subscriptionActive(s: Subscription | null): boolean {
   if (!s) return false;
@@ -46,7 +59,9 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
   const [family, setFamily] = useState<Family | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [kids, setKids] = useState<Child[]>([]);
-  const [priceLabel, setPriceLabel] = useState('150 € na leto');
+  const [plans, setPlans] = useState<PlanInfo[]>([]);
+  const [lowContact, setLowContact] = useState(false);
+  const [peerLowContact, setPeerLowContact] = useState(false);
   const [aiGlobal, setAiGlobal] = useState(true);
   const [aiConsented, setAiConsented] = useState(false);
   const [aiUsers, setAiUsers] = useState<string[]>([]);
@@ -75,13 +90,14 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       const [subRes, memRes, settingsRes, prefsRes] = await Promise.all([
         supabase.from('subscriptions').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('family_members').select('family_id, families(id, name, created_by)').eq('user_id', userId).limit(1),
-        supabase.from('app_settings').select('key, value').in('key', ['price_label', 'ai_enabled', 'privacy_version']),
-        supabase.from('notification_prefs').select('ai_enabled, ai_consent_at').eq('user_id', userId).maybeSingle(),
+        supabase.from('app_settings').select('key, value').in('key', ['plans', 'ai_enabled', 'privacy_version']),
+        supabase.from('notification_prefs').select('ai_enabled, ai_consent_at, manj_stika').eq('user_id', userId).maybeSingle(),
       ]);
       const { data: me } = await supabase.from('profiles').select('privacy_version').eq('id', userId).maybeSingle();
       setSubscription((subRes.data as Subscription) ?? null);
       const setting = (k: string) => settingsRes.data?.find((r) => r.key === k)?.value;
-      if (setting('price_label')) setPriceLabel(String(setting('price_label')));
+      if (Array.isArray(setting('plans'))) setPlans(setting('plans') as PlanInfo[]);
+      setLowContact(!!prefsRes.data?.manj_stika);
       setAiGlobal(setting('ai_enabled') !== false);
       setAiConsented(!!prefsRes.data?.ai_enabled && !!prefsRes.data?.ai_consent_at);
       setPrivacy({ current: (setting('privacy_version') as string | undefined) ?? null, accepted: me?.privacy_version ?? null });
@@ -92,13 +108,16 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         setMembers([]);
         setKids([]);
         setAiUsers([]);
+        setPeerLowContact(false);
         return;
       }
-      const [mRes, cRes, aiRes] = await Promise.all([
+      const [mRes, cRes, aiRes, lcRes] = await Promise.all([
         supabase.from('family_members').select('family_id, user_id, role, label').eq('family_id', fam.id),
         supabase.from('children').select('*').eq('family_id', fam.id).order('birth_date', { ascending: true }),
         supabase.rpc('ai_members', { p_family: fam.id }),
+        supabase.rpc('peer_low_contact', { p_family: fam.id }),
       ]);
+      setPeerLowContact(lcRes.data === true);
       setAiUsers(((aiRes.data ?? []) as unknown[]).map((x) => String(typeof x === 'object' && x ? Object.values(x)[0] : x)));
       const ms = (mRes.data ?? []) as Member[];
       const { data: profiles } = await supabase
@@ -122,6 +141,8 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
     const me = members.find((m) => m.user_id === userId) ?? null;
     const hasAccess = subscriptionActive(subscription);
     const canWrite = me?.role === 'parent' && hasAccess;
+    const plan = hasAccess ? subscription?.plan ?? null : null;
+    const can = (min: PlanId) => planRank(plan) >= planRank(min);
     return {
       loading: !authReady || (userId !== null && loadedFor !== userId),
       session,
@@ -133,12 +154,16 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       children: kids,
       myRole: me?.role ?? null,
       canWrite,
-      aiAvailable: canWrite && aiGlobal && aiConsented,
+      aiAvailable: canWrite && aiGlobal && aiConsented && can('standard'),
       aiConsented,
       peerAi: aiUsers.some((id) => id !== userId),
       needsPrivacy: !!userId && !!privacy.current && privacy.accepted !== privacy.current,
       otherParent: members.find((m) => m.role === 'parent' && m.user_id !== userId) ?? null,
-      priceLabel,
+      plans,
+      plan,
+      can,
+      lowContact,
+      peerLowContact,
       refresh,
       memberName: (id) => {
         if (!id) return '';
@@ -147,7 +172,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         return m?.label || m?.profile?.display_name || 'Član';
       },
     };
-  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, priceLabel, aiGlobal, aiConsented, aiUsers, privacy, refresh]);
+  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, plans, lowContact, peerLowContact, aiGlobal, aiConsented, aiUsers, privacy, refresh]);
 
   return <Ctx.Provider value={value}>{content}</Ctx.Provider>;
 }

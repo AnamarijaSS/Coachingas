@@ -17,10 +17,13 @@ import type { Message, MessageRead, Topic } from '@/lib/types';
 
 
 export default function Sporocila() {
-  const { family, userId, canWrite, memberName, aiAvailable, peerAi } = useApp();
+  const { family, userId, canWrite, memberName, aiAvailable, peerAi, can, lowContact, peerLowContact } = useApp();
+  // Pri drugem staršu v načinu Manj stika baza potrdil o branju ne vrne, zato vrstice ne kažemo (sicer bi pisalo »še ni prebrano«).
+  const showReads = can('standard') && !peerLowContact;
   const [messages, setMessages] = useState<Message[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [topic, setTopic] = useState<Topic | 'all'>('all');
+  const needsTopic = peerLowContact && (topic === 'all' || topic === 'general');
   const [draft, setDraft] = useState('');
   const [warning, setWarning] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -165,7 +168,7 @@ export default function Sporocila() {
                 </View>
                 <Text style={{ fontSize: 11, color: colors.faint, marginTop: 3 }}>
                   {mine ? 'Jaz' : memberName(m.sender_id)} · {formatDateTime(m.created_at)}
-                  {mine ? (read ? ` · prebrano ${formatDateTime(read.read_at)}` : ' · še ni prebrano') : ''}
+                  {mine && showReads ? (read ? ` · prebrano ${formatDateTime(read.read_at)}` : ' · še ni prebrano') : ''}
                 </Text>
                 {!mine && canWrite && (
                   <Row style={{ gap: 2 }}>
@@ -234,6 +237,18 @@ export default function Sporocila() {
           </View>
         )}
 
+        {canWrite && needsTopic && (
+          <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
+            <Notice>
+              <P small>V tej družini ima vsako sporočilo temo, ki zadeva otroke. Zgoraj izberite temo, nato pišite.</P>
+            </Notice>
+          </View>
+        )}
+        {canWrite && lowContact && (
+          <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
+            <P small muted>Način Manj stika je vklopljen. Spremenite ga v Nastavitvah.</P>
+          </View>
+        )}
         {canWrite && (
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface }}>
             <TextInput
@@ -244,13 +259,13 @@ export default function Sporocila() {
                 if (warning) setWarning(null);
                 if (suggestion) setSuggestion(null);
               }}
-              placeholder={topic === 'all' ? 'Sporočilo (tema: splošno)' : 'Sporočilo'}
+              placeholder={needsTopic ? 'Najprej izberite temo' : topic === 'all' ? 'Sporočilo (tema: splošno)' : 'Sporočilo'}
               placeholderTextColor={colors.faint}
               multiline
               style={[ui.input, { flex: 1, minHeight: 46, maxHeight: 140, paddingTop: 12 }]}
             />
             {aiAvailable && <Button variant="secondary" title="Mirneje" onPress={suggest} loading={aiBusy} disabled={!draft.trim()} />}
-            <Button variant="dark" title="Pošlji" onPress={() => send(draft)} loading={busy} disabled={!draft.trim()} />
+            <Button variant="dark" title="Pošlji" onPress={() => send(draft)} loading={busy} disabled={!draft.trim() || needsTopic} />
           </View>
         )}
       </KeyboardAvoidingView>
