@@ -10,7 +10,7 @@ Funkcije:
 - **Kartoteka otrok**: zdravje, zdravila, šola ali vrtec, velikosti, seznam za menjavo, dnevnik sprememb.
 - **Vloge**: starš (piše, plača), skrbnik (babica, varuška: vidi koledar in otroke), strokovnjak (coach, mediator: vse samo bere).
 - **Danes**: kdo ima otroke danes, naslednja predaja, kaj čaka na vas, obvestila, prvi koraki za nove družine in pregled skupnega zapisa.
-- **AI pomoč** (vključena v naročnino): mirnejša različica osnutka po metodi BIFF, bistvo prejetega sporočila (izvirnik ostane viden), branje računa s fotografije, obvestilo vrtca ali šole v koledar. AI samo predlaga; pošlje, shrani ali doda vedno starš.
+- **AI pomoč** (vključena v naročnino, neobvezna, samo s soglasjem): mirnejša različica osnutka po metodi BIFF, bistvo prejetega sporočila (izvirnik ostane viden), branje računa s fotografije, obvestilo vrtca ali šole v koledar. AI samo predlaga; pošlje, shrani ali doda vedno starš.
 - **Obvestila**: nova sporočila, prošnje, stroški, predaja jutri, odprte zadeve po 3 oz. 7 dneh, konec preizkusa, podaljšanje naročnine 7 dni prej. Tihi čas, sporočila enkrat na dan, besedila brez vsebine sporočil.
 - **Naročnina**: 150 € na leto za vsakega starša, 14 dni preizkusa, darilne kode za brezplačne račune. Brez naročnine ostane dostop za branje in izvoz.
 
@@ -63,30 +63,93 @@ Vsa pravila (kdo kaj vidi, kdo sme pisati, nespremenljivost zapisov, naročnina)
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
 4. V Stripe › Settings › Billing › Customer portal vklopite preklic naročnine in prenos računov.
 
-## 3. AI pomoč in obvestila
+## 3. AI pomoč, obvestila in pravni del
 
-1. Ključ za Claude API ustvarite na [platform.claude.com](https://platform.claude.com) (organizacija podjetja, ne osebni račun).
-   Nastavite mesečno omejitev porabe v konzoli kot varovalko.
-2. Skrivnosti in funkcije:
+Vsak korak zahteva vaš račun pri ponudniku, zato ga naredite vi. Po vrsti traja okoli ene ure, brez čakanja na Apple.
+
+### 3.1 Ključ za Claude API in omejitev porabe
+
+1. Na [platform.claude.com](https://platform.claude.com) ustvarite **organizacijo za podjetje** (ne osebne). S tem sprejmete Commercial Terms,
+   ki vključujejo pogodbo o obdelavi podatkov (DPA). Shranite si PDF različice, ki ste jo sprejeli.
+2. **Billing**: dodajte kartico, kupite začetni kredit (npr. 10 $) in pustite samodejno polnjenje izklopljeno, dokler ne vidite prave porabe.
+3. **Limits**: nastavite mesečno omejitev porabe, npr. **20 $**. Pri modelu Haiku 5.5 je najslabši primer okoli 0,75 € na starša na leto,
+   zato 20 $ na mesec zadošča za več sto staršev. Omejitev je varovalka, če bi kdo zlorabil ključ. Aplikacija ima še svojo: 150 AI pomoči na starša na mesec.
+4. **API keys**: ustvarite ključ z imenom `skupaj-produkcija` in ga takoj vpišite (konzola ga pokaže samo enkrat):
    ```bash
-   npx supabase secrets set \
-     ANTHROPIC_API_KEY=sk-ant-... \
-     CRON_SECRET=$(openssl rand -hex 24) \
-     EXPO_ACCESS_TOKEN=...            # neobvezno, priporočeno
+   npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
    npx supabase functions deploy ai
+   ```
+5. Preizkus: v aplikaciji vklopite AI pomoč, napišite osnutek in pritisnite **Mirneje**. V konzoli se poraba pokaže v nekaj minutah.
+
+### 3.2 Obvestila (načrtovano opravilo)
+
+Migracija sama vklopi `pg_cron` in `pg_net` ter nastavi zagon vsaki 2 minuti. Skrivnost ustvari baza in jo hrani v Supabase Vault,
+zato je ni treba nikamor kopirati.
+
+1. ```bash
+   npx supabase db push
    npx supabase functions deploy obvestila --no-verify-jwt
    ```
-3. Obvestila vsake 2 minuti (v SQL urejevalniku, z razširitvama `pg_cron` in `pg_net`):
+2. V **SQL Editor** enkrat zaženite (z naslovom vašega projekta):
    ```sql
-   select cron.schedule('skupaj-obvestila', '*/2 * * * *', $$
-     select net.http_post(
-       url := 'https://<ref-projekta>.supabase.co/functions/v1/obvestila',
-       headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET>')
-     ) $$);
+   select setup_obvestila('https://<ref-projekta>.supabase.co');
    ```
-4. Za obvestila na telefon povežite aplikacijo z EAS (`npx eas-cli init`), da dobi `extra.eas.projectId` v `app.json`.
-5. V Stripe › Settings › Billing › Subscriptions and emails vklopite e-pošto o prihajajočem podaljšanju in neuspelem plačilu.
-   To je brezplačno in zmanjša pritožbe zaradi samodejnega podaljšanja.
+3. Preverite po dveh minutah:
+   ```sql
+   select status, start_time from cron.job_run_details order by start_time desc limit 3;   -- succeeded
+   select status_code, content from net._http_response order by created desc limit 3;      -- 200
+   ```
+   Če `db push` javi, da razširitve ni mogoče ustvariti, ju vklopite v **Database › Extensions** (`pg_cron`, `pg_net`) in ponovite `db push`.
+
+### 3.3 Obvestila na telefon (EAS)
+
+Obvestila ne delujejo v Expo Go, potrebna je razvojna ali prava različica aplikacije. `eas.json` je že pripravljen.
+
+1. Račun na [expo.dev](https://expo.dev), nato:
+   ```bash
+   npx eas-cli login
+   npx eas-cli init                      # v app.json zapiše extra.eas.projectId
+   npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref-projekta>.supabase.co \
+     --environment production --environment preview --environment development --visibility plaintext
+   npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon-ključ> \
+     --environment production --environment preview --environment development --visibility plaintext
+   ```
+2. **Android** (Firebase je brezplačen):
+   1. V [Firebase konzoli](https://console.firebase.google.com) ustvarite projekt in dodajte Android aplikacijo s paketom `si.skupaj.app`.
+   2. Prenesite `google-services.json` v mapo `skupaj/` in v `app.json` pod `android` dodajte `"googleServicesFile": "./google-services.json"`.
+   3. **Project settings › Service accounts › Generate new private key** prenese ključ JSON. Ta ključ je skrivnost: ne shranjujte ga v git.
+   4. `npx eas-cli credentials -p android` › production › **Google Service Account** › FCM V1 › naložite ključ JSON.
+3. **iOS** (potreben Apple Developer, 99 $ na leto): ob prvi gradnji EAS vpraša za prijavo v Apple in ponudi ustvarjanje ključa
+   za obvestila (APNs). Odgovorite z da.
+4. Gradnja in preizkus na telefonu:
+   ```bash
+   npx eas-cli build -p android --profile development   # ali -p ios
+   npx expo start --dev-client
+   ```
+   V aplikaciji: **Več › Obvestila in AI pomoč › Vklopi obvestila na tem telefonu**. V tabeli `push_tokens` se pojavi žeton.
+   Drugi starš naj pošlje sporočilo; obvestilo pride v največ 2 minutah.
+5. Neobvezno: na expo.dev vklopite **Enhanced security for push notifications**, ustvarite dostopni žeton in ga vpišite:
+   `npx supabase secrets set EXPO_ACCESS_TOKEN=...`. Brez tega lahko obvestila pošlje vsak, ki pozna žeton naprave.
+
+### 3.4 Stripe: e-pošta pred podaljšanjem
+
+V Stripe **Settings › Billing › Subscriptions and emails** (ime menija se včasih spremeni; poiščite »upcoming renewals«):
+
+1. Vklopite **Send emails about upcoming renewals**. Pod **Prevent failed payments › Upcoming renewal events** nastavite **30 dni**.
+   Pri letni naročnini je to pošteno opozorilo; aplikacija sama opomni še 7 dni prej.
+   Stripe pošlje opomnik samo naročninam, ki ga imajo v oknu vsaj toliko dni pred podaljšanjem, zato ga vklopite takoj.
+2. Vklopite e-pošto ob **neuspelem plačilu** in ob **poteku kartice** ter **Smart Retries**.
+3. **Settings › Business › Customer emails**: vklopite potrdila o plačilu in povračilu.
+4. **Settings › Business › Public details**: e-naslov za podporo in opis na izpisku (npr. `SKUPAJ`), da starš prepozna bremenitev.
+5. Pošljite si preizkusni e-mail iz Stripa in preverite jezik. Če slovenščina ni na voljo, je e-pošta v angleščini.
+
+### 3.5 Pravni del
+
+1. Politika zasebnosti: [docs/politika-zasebnosti.md](docs/politika-zasebnosti.md) (osnutek, Anthropic je naveden kot obdelovalec).
+   Dopolnite podatke v oglatih oklepajih v `src/lib/zasebnost.ts` in v dokumentu, po pregledu pravnika pa nastavite `PRIVACY_DRAFT = false`.
+2. Prenos v ZDA, obdelovalci in vprašanja za pravnika: [docs/pravni-del.md](docs/pravni-del.md).
+3. Ob vsaki bistveni spremembi politike: `update app_settings set value = '"2027-03"' where key = 'privacy_version';`
+   Vsi uporabniki jo morajo sprejeti ob naslednjem odprtju aplikacije.
 
 Nastavitve brez ponovne objave:
 ```sql
@@ -145,16 +208,14 @@ Znesek, ki se dejansko zaračuna, spremenite v Stripu (nova cena in nov `STRIPE_
 
 ```bash
 npm run typecheck   # TypeScript
-npm run test:db     # 67 testov pravil dostopa, nespremenljivosti, obvestil in AI porabe (potreben Docker)
+npm run test:db     # 83 testov pravil dostopa, nespremenljivosti, obvestil, AI porabe in soglasij (potreben Docker)
 ```
 
 ## Kaj še manjka pred javnim zagonom
 
 - **Nakup v aplikaciji za iOS**: Apple za digitalne naročnine zahteva svoj sistem plačil. Na iPhonu je zdaj gumb za plačilo skrit;
   naročnina, kupljena na spletu, velja tudi tam. Pred oddajo v App Store dodajte nakup v aplikaciji (npr. RevenueCat).
-- **Pravni del**: ocena učinka na varstvo podatkov (DPIA), pogoji uporabe, politika zasebnosti, pogodba o obdelavi s Supabase in Stripe.
+- **Pravni del**: pregled politike zasebnosti, pogoji uporabe, ocena učinka (DPIA) in pogodbe o obdelavi. Glej [docs/pravni-del.md](docs/pravni-del.md).
 - **Izbris računa** v aplikaciji (zahtevata GDPR in Apple). Zdaj ga izvede administrator.
-- **AI in zasebnost**: v politiki zasebnosti navedite Anthropic kot obdelovalca, preverite pogodbo o obdelavi in prenos podatkov izven EU
-  (ali uporabite Claude prek ponudnika z obdelavo v EU). Za AI pomoč se pošlje samo besedilo, ki se obdeluje, brez imen staršev in e-naslovov.
 - Pisave Newsreader in Work Sans na telefonu (na spletu se že naložijo).
 - Izvoz koledarja (iCal) in strokovni portal za coache in mediatorje.

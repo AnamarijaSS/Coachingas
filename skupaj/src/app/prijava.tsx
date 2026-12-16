@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Card, ErrorText, Eyebrow, Field, H1, Notice, P, Row, Screen } from '@/components/ui';
+import { Button, Card, Check, ErrorText, Eyebrow, Field, H1, Notice, P, Row, Screen } from '@/components/ui';
 import { errorText, supabase } from '@/lib/supabase';
+import { PRIVACY_VERSION } from '@/lib/zasebnost';
 
 export default function Prijava() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -10,6 +12,8 @@ export default function Prijava() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [privacyOk, setPrivacyOk] = useState(false);
+  const [aiOk, setAiOk] = useState(false);
 
   async function submit() {
     setError('');
@@ -23,10 +27,11 @@ export default function Prijava() {
         if (e) throw e;
       } else {
         if (!name.trim()) throw new Error('Vpišite ime.');
+        if (!privacyOk) throw new Error('Za ustvarjanje računa potrebujemo vaše strinjanje s politiko zasebnosti.');
         const { data, error: e } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { display_name: name.trim() } },
+          options: { data: { display_name: name.trim(), privacy_version: PRIVACY_VERSION, ai_consent: aiOk } },
         });
         if (e) throw e;
         if (!data.session) setInfo('Poslali smo vam e-pošto. Potrdite naslov in se nato prijavite.');
@@ -73,6 +78,22 @@ export default function Prijava() {
           hint={mode === 'register' ? 'Vsaj 8 znakov.' : undefined}
           onSubmitEditing={submit}
         />
+        {mode === 'register' && (
+          <>
+            <Check
+              label="Strinjam se s politiko zasebnosti in dovoljujem obdelavo podatkov o zdravju otrok, ki jih vnesem."
+              checked={privacyOk}
+              onChange={setPrivacyOk}
+            >
+              <Button variant="link" title="Preberi politiko zasebnosti" onPress={() => router.push('/zasebnost')} />
+            </Check>
+            <Check label="Vklopi AI pomoč (neobvezno)." checked={aiOk} onChange={setAiOk}>
+              <P small muted>
+                Predlog mirnejšega sporočila, branje računov in obvestil vrtca. Ko jo uporabite, se besedilo obdela pri ponudniku Anthropic v ZDA, brez vašega imena in e-naslova, in se ne uporablja za učenje. Izklopite jo lahko kadar koli.
+              </P>
+            </Check>
+          </>
+        )}
         <ErrorText>{error}</ErrorText>
         {info ? (
           <Notice tone="ok">
@@ -95,7 +116,7 @@ export default function Prijava() {
       </Card>
       {mode === 'register' && (
         <P small muted>
-          Prvih 14 dni je brezplačnih. Z ustvarjanjem računa se strinjate s pogoji uporabe in politiko zasebnosti.
+          Prvih 14 dni je brezplačnih. Brez naročnine lahko zapise še naprej berete in izvozite.
         </P>
       )}
     </Screen>

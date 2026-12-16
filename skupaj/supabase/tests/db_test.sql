@@ -196,9 +196,9 @@ select pg_temp.ok((select bool_and(read_at is not null) from public.notification
 select pg_temp.fails($$insert into public.ai_usage (user_id, task, model) values (auth.uid(), 'predlog', 'x')$$, 'porabe AI ni mogoče vpisati mimo strežnika');
 select pg_temp.fails($$select public.generate_reminders()$$, 'opomnikov ne more sprožiti uporabnik');
 select pg_temp.fails(format($$select public.parent_on(%L, current_date)$$, :'fam'), 'notranja funkcija urnika ni dostopna');
-insert into public.notification_prefs (messages_mode) values ('dnevno');
+update public.notification_prefs set messages_mode = 'dnevno' where user_id = auth.uid();
 select pg_temp.ok((select messages_mode = 'dnevno' from public.notification_prefs), 'starš nastavi dnevni povzetek sporočil');
-select pg_temp.fails(format($$insert into public.notification_prefs (user_id) values (%L)$$, pg_temp.uid('mama@test.si')), 'nastavitev ni mogoče pisati za drugega');
+select pg_temp.fails(format($$update public.notification_prefs set messages_mode = 'izklop' where user_id = %L$$, pg_temp.uid('mama@test.si')), 'nastavitev ni mogoče pisati za drugega');
 reset role;
 
 select pg_temp.login('babica@test.si');
@@ -235,3 +235,43 @@ reset role;
 select pg_temp.login('tujec@test.si'); set role authenticated;
 select pg_temp.fails(format($$select public.decide_expense(%L, true)$$, :'exp2'), 'tujec z naročnino ne more potrditi tujega stroška');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Soglasja: politika zasebnosti in AI pomoč
+-- ---------------------------------------------------------------------------
+insert into auth.users (email, raw_user_meta_data) values
+  ('nova@test.si', '{"display_name":"Nova","privacy_version":"2026-12","ai_consent":true}'),
+  ('brez@test.si', '{"display_name":"Brez","ai_consent":"morda"}');
+select pg_temp.ok((select privacy_version = '2026-12' and privacy_accepted_at is not null from public.profiles where id = pg_temp.uid('nova@test.si')), 'ob registraciji se zapiše sprejeta politika in čas');
+select pg_temp.ok((select ai_enabled and ai_consent_at is not null from public.notification_prefs where user_id = pg_temp.uid('nova@test.si')), 'soglasje za AI iz registracije se zapiše s časom');
+select pg_temp.ok((select privacy_version is null from public.profiles where id = pg_temp.uid('brez@test.si')), 'brez strinjanja politika ni sprejeta');
+select pg_temp.ok((select not ai_enabled and ai_consent_at is null from public.notification_prefs where user_id = pg_temp.uid('brez@test.si')), 'AI je privzeto izklopljen, nejasna vrednost ne šteje za soglasje');
+
+select pg_temp.login('brez@test.si');
+set role authenticated;
+select pg_temp.fails($$update public.profiles set privacy_version = '2026-12' where id = auth.uid()$$, 'sprejema politike ni mogoče vpisati mimo baze');
+update public.profiles set display_name = 'Brez Novi' where id = auth.uid();
+select pg_temp.ok((select display_name = 'Brez Novi' from public.profiles where id = auth.uid()), 'ime lahko uporabnik še vedno spremeni');
+select public.accept_privacy();
+select pg_temp.ok((select privacy_version = '2026-12' and privacy_accepted_at > now() - interval '1 minute' from public.profiles where id = auth.uid()), 'sprejem trenutne politike');
+update public.notification_prefs set ai_enabled = true, ai_consent_at = '2020-01-01' where user_id = auth.uid();
+select pg_temp.ok((select ai_consent_at > now() - interval '1 minute' from public.notification_prefs where user_id = auth.uid()), 'čas soglasja za AI določi baza, ne uporabnik');
+update public.notification_prefs set ai_enabled = false where user_id = auth.uid();
+select pg_temp.ok((select ai_consent_at is null from public.notification_prefs where user_id = auth.uid()), 'izklop AI prekliče soglasje');
+select pg_temp.fails($$select public.run_obvestila()$$, 'uporabnik ne more sprožiti pošiljanja obvestil');
+select pg_temp.fails($$select public.setup_obvestila('https://x.supabase.co')$$, 'uporabnik ne more nastaviti obvestil');
+select pg_temp.fails($$select public.cron_secret_ok('x')$$, 'uporabnik ne more ugibati skrivnosti');
+select pg_temp.fails(format($$select public.ai_members(%L)$$, :'fam'), 'tujec ne vidi, kdo v družini uporablja AI');
+reset role;
+
+select pg_temp.login('oce@test.si'); set role authenticated;
+update public.notification_prefs set ai_enabled = true where user_id = auth.uid();
+reset role;
+select pg_temp.login('mama@test.si'); set role authenticated;
+select pg_temp.ok((select array_agg(x) = array[pg_temp.uid('oce@test.si')] from public.ai_members(:'fam') x), 'starš vidi, da drugi starš uporablja AI');
+reset role;
+
+set role service_role;
+select pg_temp.ok(not public.cron_secret_ok('a'), 'brez skrivnosti v Vaultu se obvestila ne sprožijo');
+reset role;
+select pg_temp.ok(public.run_obvestila() is null, 'brez nastavitve načrtovano opravilo ne kliče ničesar');

@@ -13,7 +13,7 @@ const DEFAULTS: Omit<NotificationPrefs, 'user_id'> = {
   quiet_hours: true,
   quiet_start: 21,
   quiet_end: 7,
-  ai_enabled: true,
+  ai_enabled: false,
 };
 
 const MODES: { id: NotificationPrefs['messages_mode']; label: string; hint: string }[] = [
@@ -23,7 +23,7 @@ const MODES: { id: NotificationPrefs['messages_mode']; label: string; hint: stri
 ];
 
 export default function Nastavitve() {
-  const { userId, myRole, refresh } = useApp();
+  const { userId, myRole, refresh, peerAi, otherParent } = useApp();
   const [prefs, setPrefs] = useState<Omit<NotificationPrefs, 'user_id'>>(DEFAULTS);
   const [used, setUsed] = useState<number | null>(null);
   const [limit, setLimit] = useState(150);
@@ -42,7 +42,10 @@ export default function Nastavitve() {
       supabase.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', monthStart.toISOString()),
       supabase.from('app_settings').select('value').eq('key', 'ai_monthly_limit').maybeSingle(),
     ]).then(([p, u, l]) => {
-      if (p.data) setPrefs({ ...DEFAULTS, ...(p.data as NotificationPrefs) });
+      if (p.data) {
+        const { user_id: _u, ai_consent_at: _c, updated_at: _t, ...rest } = p.data as NotificationPrefs & { updated_at?: string };
+        setPrefs({ ...DEFAULTS, ...rest });
+      }
       setUsed(u.count ?? 0);
       if (l.data?.value) setLimit(Number(l.data.value));
     });
@@ -116,7 +119,7 @@ export default function Nastavitve() {
         <Card>
           <ToggleRow
             title="AI pomoč"
-            detail="Predlog mirnejšega sporočila, bistvo prejetega sporočila, branje računov in obvestil vrtca. AI samo predlaga; pošljete vedno vi."
+            detail="Predlog mirnejšega sporočila, bistvo prejetega sporočila, branje računov in obvestil vrtca. AI samo predlaga; pošljete vedno vi. Z vklopom dovolite obdelavo pri ponudniku v ZDA."
             value={prefs.ai_enabled}
             onChange={(v) => change({ ai_enabled: v })}
           />
@@ -126,8 +129,15 @@ export default function Nastavitve() {
             </P>
           )}
           <P small muted>
-            Za AI pomoč pošljemo ponudniku samo besedilo, ki ga obdelujemo (osnutek, sporočilo, obvestilo ali fotografijo računa), brez imen staršev in e-naslovov. Ponudnik teh podatkov ne uporablja za učenje modelov.
+            Ko AI pomoč uporabite, pošljemo ponudniku Anthropic (ZDA) samo besedilo, ki ga obdelujemo (osnutek, sporočilo, obvestilo ali fotografijo računa), brez imen staršev in e-naslovov. Ponudnik podatkov ne uporablja za učenje modelov in jih izbriše v 30 dneh.
           </P>
+          {otherParent && (
+            <P small muted>
+              {peerAi
+                ? `Drugi starš uporablja AI pomoč.${prefs.ai_enabled ? '' : ' Bistvo njegovih sporočil je na voljo, ko jo vklopite tudi vi.'}`
+                : 'Drugi starš AI pomoči ne uporablja, zato bistvo njegovih sporočil ni na voljo. Ostala AI pomoč deluje.'}
+            </P>
+          )}
         </Card>
       )}
 

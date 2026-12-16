@@ -17,7 +17,7 @@ import type { Message, MessageRead, Topic } from '@/lib/types';
 
 
 export default function Sporocila() {
-  const { family, userId, canWrite, memberName, aiAvailable } = useApp();
+  const { family, userId, canWrite, memberName, aiAvailable, peerAi } = useApp();
   const [messages, setMessages] = useState<Message[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [topic, setTopic] = useState<Topic | 'all'>('all');
@@ -169,7 +169,7 @@ export default function Sporocila() {
                 </Text>
                 {!mine && canWrite && (
                   <Row style={{ gap: 2 }}>
-                    {aiAvailable && !insights[m.id] && <Button variant="link" title="Bistvo" onPress={() => showBistvo(m)} />}
+                    {aiAvailable && peerAi && !insights[m.id] && <Button variant="link" title="Bistvo" onPress={() => showBistvo(m)} />}
                     <Button variant="link" title="Odgovori" onPress={() => setReplyTo(m)} />
                   </Row>
                 )}

@@ -164,7 +164,7 @@ Deno.serve(async (req) => {
     const [{ data: access }, { data: parent }, { data: prefs }, enabled, model, limitRaw] = await Promise.all([
       admin.rpc("has_access", { uid: user.id }),
       admin.from("family_members").select("family_id").eq("user_id", user.id).eq("role", "parent").limit(1).maybeSingle(),
-      admin.from("notification_prefs").select("ai_enabled").eq("user_id", user.id).maybeSingle(),
+      admin.from("notification_prefs").select("ai_enabled, ai_consent_at").eq("user_id", user.id).maybeSingle(),
       setting(admin, "ai_enabled"),
       setting(admin, "ai_model"),
       setting(admin, "ai_monthly_limit"),
@@ -172,7 +172,9 @@ Deno.serve(async (req) => {
     if (enabled === false) throw new UserError("AI pomoč je začasno izklopljena.", 503);
     if (!parent) throw new UserError("AI pomoč je na voljo staršem.", 403);
     if (!access) throw new UserError("AI pomoč je vključena v naročnino. Brez nje lahko zapise berete in izvozite.", 402);
-    if (prefs && prefs.ai_enabled === false) throw new UserError("AI pomoč ste izklopili v nastavitvah.", 403);
+    if (!prefs?.ai_enabled || !prefs.ai_consent_at) {
+      throw new UserError("AI pomoč ni vklopljena. Vklopite jo v Več › Obvestila in AI pomoč.", 403);
+    }
 
     const limit = Number(limitRaw ?? 150);
     const monthStart = new Date();
@@ -205,6 +207,11 @@ Deno.serve(async (req) => {
       const { data: msg } = await userDb.from("messages").select("id, sender_id, body").eq("id", id).maybeSingle();
       if (!msg) throw new UserError("Sporočila ni mogoče najti.", 404);
       if (msg.sender_id === user.id) throw new UserError("Bistvo je na voljo za prejeta sporočila.");
+      // Besedilo pripada pošiljatelju, zato ga AI obdela samo, če je AI pomoč vklopil tudi on.
+      const { data: senderPrefs } = await admin.from("notification_prefs").select("ai_enabled, ai_consent_at").eq("user_id", msg.sender_id).maybeSingle();
+      if (!senderPrefs?.ai_enabled || !senderPrefs.ai_consent_at) {
+        throw new UserError("Bistvo je na voljo, ko AI pomoč vklopi tudi pošiljatelj, saj gre za njegovo besedilo.", 403);
+      }
       const { data: cached } = await admin.from("message_insights").select("data").eq("message_id", id).eq("user_id", user.id).maybeSingle();
       if (cached) return json({ rezultat: cached.data, preostanek: limit - used });
       cacheMessageId = id;

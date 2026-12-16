@@ -37,7 +37,7 @@ function usePushLinks(enabled: boolean) {
 }
 
 function Navigator() {
-  const { loading, session, family } = useApp();
+  const { loading, session, family, needsPrivacy } = useApp();
   usePushLinks(!!session && !!family);
   if (loading) return <Loading />;
   const signedIn = !!session;
@@ -53,10 +53,13 @@ function Navigator() {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="prijava" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !family}>
+      <Stack.Protected guard={signedIn && needsPrivacy}>
+        <Stack.Screen name="soglasje" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !needsPrivacy && !family}>
         <Stack.Screen name="zacetek" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !!family}>
+      <Stack.Protected guard={signedIn && !needsPrivacy && !!family}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="otrok/[id]" options={{ ...header, title: 'Kartoteka' }} />
         <Stack.Screen name="narocnina" options={{ ...header, title: 'Naročnina' }} />
@@ -69,6 +72,7 @@ function Navigator() {
         <Stack.Screen name="obvestilo" options={{ ...header, title: 'Obvestilo v koledar' }} />
         <Stack.Screen name="nastavitve" options={{ ...header, title: 'Obvestila in AI pomoč' }} />
       </Stack.Protected>
+      <Stack.Screen name="zasebnost" options={{ ...header, title: 'Politika zasebnosti' }} />
     </Stack>
   );
 }

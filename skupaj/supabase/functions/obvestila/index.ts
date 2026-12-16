@@ -39,11 +39,15 @@ async function sendToExpo(messages: Push[]): Promise<string[]> {
 }
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get("CRON_SECRET");
-  if (!secret) return json({ error: "CRON_SECRET ni nastavljen." }, 500);
-  if (req.headers.get("x-cron-secret") !== secret) return json({ error: "Ni dostopa." }, 401);
-
   const admin = adminClient();
+  // Skrivnost je v Supabase Vault (setup_obvestila); CRON_SECRET v okolju jo nadomesti, npr. za lokalne teste.
+  const given = req.headers.get("x-cron-secret") ?? "";
+  const envSecret = Deno.env.get("CRON_SECRET");
+  const allowed = envSecret
+    ? given === envSecret
+    : given.length > 0 && (await admin.rpc("cron_secret_ok", { p_secret: given })).data === true;
+  if (!allowed) return json({ error: "Ni dostopa." }, 401);
+
   const { data: created, error: remErr } = await admin.rpc("generate_reminders");
   if (remErr) return json({ error: remErr.message }, 500);
 

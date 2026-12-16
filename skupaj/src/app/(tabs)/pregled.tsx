@@ -15,7 +15,7 @@ import type { AppNotification, EventRow, Expense, FamilyStats, Override, Schedul
 type Handover = { day: string; to: string } | null;
 
 export default function Pregled() {
-  const { family, userId, myRole, canWrite, memberName, children, otherParent } = useApp();
+  const { family, userId, myRole, canWrite, memberName, children, otherParent, aiConsented } = useApp();
   const [schedule, setSchedule] = useState<Schedule | null | undefined>(undefined);
   const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
@@ -113,6 +113,7 @@ export default function Pregled() {
     if (children.length === 0) firstSteps.push({ title: 'Dodajte otroke', href: '/otroci' });
     if (schedule === null) firstSteps.push({ title: 'Nastavite urnik bivanja', href: '/urnik' });
     if (PUSH_SUPPORTED && !hasPushToken) firstSteps.push({ title: 'Vklopite obvestila na tem telefonu', href: '/nastavitve' });
+    if (!aiConsented) firstSteps.push({ title: 'Po želji vklopite AI pomoč', href: '/nastavitve' });
   }
 
   return (

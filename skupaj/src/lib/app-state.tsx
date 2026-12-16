@@ -17,8 +17,14 @@ type AppState = {
   canWrite: boolean;
   otherParent: Member | null;
   priceLabel: string;
-  /** AI pomoč je na voljo: starš z naročnino, AI vklopljen globalno in v nastavitvah. */
+  /** AI pomoč je na voljo: starš z naročnino, AI vklopljen globalno in uporabnik je dal soglasje. */
   aiAvailable: boolean;
+  /** Uporabnik je dal soglasje za AI pomoč (ne glede na naročnino). */
+  aiConsented: boolean;
+  /** Drugi starš uporablja AI pomoč (pogoj za bistvo njegovih sporočil). */
+  peerAi: boolean;
+  /** Prijavljen uporabnik še ni sprejel trenutne politike zasebnosti. */
+  needsPrivacy: boolean;
   refresh: () => Promise<void>;
   memberName: (userId: string | null | undefined) => string;
 };
@@ -41,7 +47,10 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [kids, setKids] = useState<Child[]>([]);
   const [priceLabel, setPriceLabel] = useState('150 € na leto');
-  const [aiOn, setAiOn] = useState(true);
+  const [aiGlobal, setAiGlobal] = useState(true);
+  const [aiConsented, setAiConsented] = useState(false);
+  const [aiUsers, setAiUsers] = useState<string[]>([]);
+  const [privacy, setPrivacy] = useState<{ current: string | null; accepted: string | null }>({ current: null, accepted: null });
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -66,25 +75,31 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       const [subRes, memRes, settingsRes, prefsRes] = await Promise.all([
         supabase.from('subscriptions').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('family_members').select('family_id, families(id, name, created_by)').eq('user_id', userId).limit(1),
-        supabase.from('app_settings').select('key, value').in('key', ['price_label', 'ai_enabled']),
-        supabase.from('notification_prefs').select('ai_enabled').eq('user_id', userId).maybeSingle(),
+        supabase.from('app_settings').select('key, value').in('key', ['price_label', 'ai_enabled', 'privacy_version']),
+        supabase.from('notification_prefs').select('ai_enabled, ai_consent_at').eq('user_id', userId).maybeSingle(),
       ]);
+      const { data: me } = await supabase.from('profiles').select('privacy_version').eq('id', userId).maybeSingle();
       setSubscription((subRes.data as Subscription) ?? null);
       const setting = (k: string) => settingsRes.data?.find((r) => r.key === k)?.value;
       if (setting('price_label')) setPriceLabel(String(setting('price_label')));
-      setAiOn(setting('ai_enabled') !== false && prefsRes.data?.ai_enabled !== false);
+      setAiGlobal(setting('ai_enabled') !== false);
+      setAiConsented(!!prefsRes.data?.ai_enabled && !!prefsRes.data?.ai_consent_at);
+      setPrivacy({ current: (setting('privacy_version') as string | undefined) ?? null, accepted: me?.privacy_version ?? null });
 
       const fam = (memRes.data?.[0] as unknown as { families: Family } | undefined)?.families ?? null;
       setFamily(fam);
       if (!fam) {
         setMembers([]);
         setKids([]);
+        setAiUsers([]);
         return;
       }
-      const [mRes, cRes] = await Promise.all([
+      const [mRes, cRes, aiRes] = await Promise.all([
         supabase.from('family_members').select('family_id, user_id, role, label').eq('family_id', fam.id),
         supabase.from('children').select('*').eq('family_id', fam.id).order('birth_date', { ascending: true }),
+        supabase.rpc('ai_members', { p_family: fam.id }),
       ]);
+      setAiUsers(((aiRes.data ?? []) as unknown[]).map((x) => String(typeof x === 'object' && x ? Object.values(x)[0] : x)));
       const ms = (mRes.data ?? []) as Member[];
       const { data: profiles } = await supabase
         .from('profiles')
@@ -118,7 +133,10 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       children: kids,
       myRole: me?.role ?? null,
       canWrite,
-      aiAvailable: canWrite && aiOn,
+      aiAvailable: canWrite && aiGlobal && aiConsented,
+      aiConsented,
+      peerAi: aiUsers.some((id) => id !== userId),
+      needsPrivacy: !!userId && !!privacy.current && privacy.accepted !== privacy.current,
       otherParent: members.find((m) => m.role === 'parent' && m.user_id !== userId) ?? null,
       priceLabel,
       refresh,
@@ -129,7 +147,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         return m?.label || m?.profile?.display_name || 'Član';
       },
     };
-  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, priceLabel, aiOn, refresh]);
+  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, priceLabel, aiGlobal, aiConsented, aiUsers, privacy, refresh]);
 
   return <Ctx.Provider value={value}>{content}</Ctx.Provider>;
 }

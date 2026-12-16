@@ -45,3 +45,7 @@ yarn-error.*
 # Lokalno stanje Supabase CLI
 supabase/.branches/
 supabase/.temp/
+
+# Ključ Firebase za pošiljanje obvestil (skrivnost, naloži se v EAS)
+*firebase-adminsdk*.json
+service-account*.json

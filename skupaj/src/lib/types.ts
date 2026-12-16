@@ -167,6 +167,7 @@ export type NotificationPrefs = {
   quiet_start: number;
   quiet_end: number;
   ai_enabled: boolean;
+  ai_consent_at?: string | null;
 };
 
 export type FamilyStats = {

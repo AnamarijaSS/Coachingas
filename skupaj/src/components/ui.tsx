@@ -120,6 +120,38 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
   );
 }
 
+export function Check({ label, checked, onChange, children }: { label: string; checked: boolean; onChange: (v: boolean) => void; children?: ReactNode }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      onPress={() => onChange(!checked)}
+      style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
+    >
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 4,
+          borderWidth: 1.5,
+          marginTop: 1,
+          borderColor: checked ? colors.accent : colors.borderStrong,
+          backgroundColor: checked ? colors.accent : colors.surface,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {checked ? <Text style={{ color: colors.surface, fontSize: 14, fontWeight: '700' }}>✓</Text> : null}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 15, color: colors.ink }}>{label}</Text>
+        {children}
+      </View>
+    </Pressable>
+  );
+}
+
 export function Badge({ label, tone }: { label: string; tone: 'ok' | 'warn' | 'err' | 'neutral' }) {
   const map = {
     ok: [colors.okBg, colors.okInk],
