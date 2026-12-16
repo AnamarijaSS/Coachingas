@@ -311,18 +311,22 @@ reset role;
 select pg_temp.login('oce@test.si'); set role authenticated;
 select public.mark_read(array[:'lc_msg']::uuid[]);
 select pg_temp.ok((select count(*) = 1 from public.message_reads where message_id = :'lc_msg'), 'starš v načinu Manj stika vidi svoj čas branja');
+select pg_temp.ok((select bool_and(read_at is not null) from public.read_status(array[:'lc_msg']::uuid[])), 'bralec prek read_status vidi svoj čas');
 insert into public.messages (family_id, body) values (:'fam', 'Hvala za obvestilo.');
 select pg_temp.ok(true, 'starš v načinu Manj stika sam lahko piše brez teme');
 reset role;
 
 select pg_temp.login('mama@test.si'); set role authenticated;
 select pg_temp.ok((select count(*) = 0 from public.message_reads where message_id = :'lc_msg'), 'drugi starš ne vidi, kdaj je bilo sporočilo prebrano');
+select pg_temp.ok((select count(*) = 1 and bool_and(read_at is null) from public.read_status(array[:'lc_msg']::uuid[])), 'drugi starš vidi samo »prebrano«, brez časa');
 reset role;
 select pg_temp.login('coach@test.si'); set role authenticated;
 select pg_temp.ok((select count(*) = 1 from public.message_reads where message_id = :'lc_msg'), 'strokovnjak vidi čas branja');
+select pg_temp.ok((select bool_and(read_at is not null) from public.read_status(array[:'lc_msg']::uuid[])), 'strokovnjak prek read_status vidi točen čas');
 reset role;
 select pg_temp.login('tujec@test.si'); set role authenticated;
 select pg_temp.fails(format($$select public.peer_low_contact(%L)$$, :'fam'), 'tujec ne vidi nastavitev družine');
+select pg_temp.ok((select count(*) = 0 from public.read_status(array[:'lc_msg']::uuid[])), 'tujec ne vidi stanja branja');
 reset role;
 
 -- ---------------------------------------------------------------------------

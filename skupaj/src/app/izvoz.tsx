@@ -26,7 +26,7 @@ export default function Izvoz() {
       if (e) return setError(errorText(e));
       const list = (data ?? []) as Message[];
       setMessages(list);
-      const { data: r } = await supabase.from('message_reads').select('*').in('message_id', list.map((m) => m.id));
+      const { data: r } = await supabase.rpc('read_status', { p_ids: list.map((m) => m.id) });
       setReads((r ?? []) as MessageRead[]);
       const { data: v, error: ve } = await supabase.rpc('verify_message_chain', { p_family: family.id });
       if (ve) setError(errorText(ve));
@@ -41,7 +41,7 @@ export default function Izvoz() {
         const read = reads.find((r) => r.message_id === m.id && r.user_id !== m.sender_id);
         return `<tr>
           <td>${m.seq}</td>
-          <td>${esc(formatDateTime(m.created_at))}<br><small>${read ? `prebrano ${esc(formatDateTime(read.read_at))}` : 'ni prebrano'}</small></td>
+          <td>${esc(formatDateTime(m.created_at))}<br><small>${read ? (read.read_at ? `prebrano ${esc(formatDateTime(read.read_at))}` : 'prebrano') : 'ni prebrano'}</small></td>
           <td>${esc(memberName(m.sender_id) === 'Jaz' ? (session?.user.email ?? 'Jaz') : memberName(m.sender_id))}</td>
           <td>${esc(topicLabel(m.topic))}</td>
           <td style="white-space:pre-wrap">${esc(m.body)}</td>

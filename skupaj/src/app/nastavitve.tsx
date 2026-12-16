@@ -90,7 +90,7 @@ export default function Nastavitve() {
             onChange={toggleLowContact}
           />
           <P small muted>
-            Ko je vklopljen: sporočila drugega starša dobite v enem obvestilu na dan, ponoči je tiho, drugi starš ne vidi, kdaj ste sporočilo prebrali, in mora vsakemu sporočilu izbrati temo, ki zadeva otroke. Če vklopite AI pomoč, lahko ob vsakem sporočilu odprete tudi njegovo bistvo: kaj drugi starš sprašuje in do kdaj.
+            Ko je vklopljen: sporočila drugega starša dobite v enem obvestilu na dan, ponoči je tiho, drugi starš vidi samo, da ste sporočilo prebrali, ne pa kdaj, in mora vsakemu sporočilu izbrati temo, ki zadeva otroke. Če vklopite AI pomoč, lahko ob vsakem sporočilu odprete tudi njegovo bistvo: kaj drugi starš sprašuje in do kdaj.
           </P>
           <P small muted>Drugi starš v aplikaciji ne vidi imena tega načina, samo navodilo, da izbere temo.</P>
         </Card>

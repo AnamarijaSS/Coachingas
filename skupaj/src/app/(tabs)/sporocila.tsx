@@ -18,8 +18,8 @@ import type { Message, MessageRead, Topic } from '@/lib/types';
 
 export default function Sporocila() {
   const { family, userId, canWrite, memberName, aiAvailable, peerAi, can, lowContact, peerLowContact } = useApp();
-  // Pri drugem staršu v načinu Manj stika baza potrdil o branju ne vrne, zato vrstice ne kažemo (sicer bi pisalo »še ni prebrano«).
-  const showReads = can('standard') && !peerLowContact;
+  // Pri drugem staršu v načinu Manj stika baza vrne samo »prebrano«, brez časa.
+  const showReads = can('standard');
   const [messages, setMessages] = useState<Message[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [topic, setTopic] = useState<Topic | 'all'>('all');
@@ -45,12 +45,13 @@ export default function Sporocila() {
     if (e) return setError(errorText(e));
     const list = (data ?? []) as Message[];
     setMessages(list);
-    const { data: r } = await supabase.from('message_reads').select('*').in('message_id', list.map((m) => m.id));
-    setReads((r ?? []) as MessageRead[]);
+    const { data: r } = await supabase.rpc('read_status', { p_ids: list.map((m) => m.id) });
+    const readList = (r ?? []) as MessageRead[];
+    setReads(readList);
     // Že pripravljena bistva so shranjena in se ne zaračunajo znova.
     const { data: ins } = await supabase.from('message_insights').select('message_id, data').in('message_id', list.map((m) => m.id));
     if (ins?.length) setInsights((prev) => ({ ...Object.fromEntries(ins.map((x) => [x.message_id, x.data as Bistvo])), ...prev }));
-    const unread = list.filter((m) => m.sender_id !== userId && !(r ?? []).some((x) => x.message_id === m.id && x.user_id === userId));
+    const unread = list.filter((m) => m.sender_id !== userId && !readList.some((x) => x.message_id === m.id && x.user_id === userId));
     if (unread.length) await supabase.rpc('mark_read', { p_ids: unread.map((m) => m.id) });
     markSeen(['message']);
   }, [family, userId]);
@@ -168,7 +169,7 @@ export default function Sporocila() {
                 </View>
                 <Text style={{ fontSize: 11, color: colors.faint, marginTop: 3 }}>
                   {mine ? 'Jaz' : memberName(m.sender_id)} · {formatDateTime(m.created_at)}
-                  {mine && showReads ? (read ? ` · prebrano ${formatDateTime(read.read_at)}` : ' · še ni prebrano') : ''}
+                  {mine && showReads ? (read ? (read.read_at ? ` · prebrano ${formatDateTime(read.read_at)}` : ' · prebrano') : ' · še ni prebrano') : ''}
                 </Text>
                 {!mine && canWrite && (
                   <Row style={{ gap: 2 }}>

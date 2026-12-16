@@ -122,7 +122,8 @@ export type Message = {
   hash: string;
 };
 
-export type MessageRead = { message_id: string; user_id: string; read_at: string };
+/** read_at je null, ko ima bralec vklopljen način Manj stika: drugi starš vidi samo, da je prebrano. */
+export type MessageRead = { message_id: string; user_id: string; read_at: string | null };
 
 export type Expense = {
   id: string;
