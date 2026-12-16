@@ -15,6 +15,8 @@ const DEFAULTS: Omit<NotificationPrefs, 'user_id'> = {
   quiet_end: 7,
   ai_enabled: false,
   manj_stika: false,
+  skrij_cas_branja: false,
+  teme_obvezne: false,
 };
 
 const MODES: { id: NotificationPrefs['messages_mode']; label: string; hint: string }[] = [
@@ -76,7 +78,11 @@ export default function Nastavitve() {
   }
 
   function toggleLowContact(v: boolean) {
-    change(v ? { manj_stika: true, messages_mode: 'dnevno', quiet_hours: true, quiet_start: 21, quiet_end: 7 } : { manj_stika: false, messages_mode: 'takoj' });
+    change(
+      v
+        ? { manj_stika: true, messages_mode: 'dnevno', quiet_hours: true, quiet_start: 21, quiet_end: 7, skrij_cas_branja: true, teme_obvezne: true }
+        : { manj_stika: false, messages_mode: 'takoj', skrij_cas_branja: false, teme_obvezne: false },
+    );
   }
 
   return (
@@ -92,7 +98,25 @@ export default function Nastavitve() {
           <P small muted>
             Ko je vklopljen: sporočila drugega starša dobite v enem obvestilu na dan, ponoči je tiho, drugi starš vidi samo, da ste sporočilo prebrali, ne pa kdaj, in mora vsakemu sporočilu izbrati temo, ki zadeva otroke. Če vklopite AI pomoč, lahko ob vsakem sporočilu odprete tudi njegovo bistvo: kaj drugi starš sprašuje in do kdaj.
           </P>
-          <P small muted>Drugi starš v aplikaciji ne vidi imena tega načina, samo navodilo, da izbere temo.</P>
+          <P small muted>Drugi starš v aplikaciji ne vidi, da imate vklopljen ta način. Vidi samo, da mora izbrati temo in da pri vaših branjih ni časa. To sta nastavitvi, ki ju lahko vsak starš vklopi tudi posebej, zato iz njiju ni mogoče sklepati na Manj stika.</P>
+        </Card>
+      )}
+
+      {myRole === 'parent' && (
+        <Card>
+          <H2>Zasebnost v pogovoru</H2>
+          <ToggleRow
+            title="Ne deli časa branja"
+            detail="Drugi starš vidi samo, da ste sporočilo prebrali, ne pa kdaj. Strokovnjak v družini (coach, mediator) čas vidi."
+            value={prefs.skrij_cas_branja}
+            onChange={(v) => change({ skrij_cas_branja: v, ...(v ? {} : { manj_stika: false }) })}
+          />
+          <ToggleRow
+            title="Vsako sporočilo naj ima temo"
+            detail="Drugi starš mora pri vsakem sporočilu izbrati temo, na primer zdravje, šola ali urnik. Pogovor ostane pri otrocih."
+            value={prefs.teme_obvezne}
+            onChange={(v) => change({ teme_obvezne: v, ...(v ? {} : { manj_stika: false }) })}
+          />
         </Card>
       )}
 

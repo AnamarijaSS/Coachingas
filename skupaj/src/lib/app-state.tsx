@@ -24,8 +24,8 @@ type AppState = {
   can: (min: PlanId) => boolean;
   /** Uporabnik ima vklopljen način Manj stika. */
   lowContact: boolean;
-  /** Drugi starš ima vklopljen način Manj stika: sporočila morajo imeti temo. */
-  peerLowContact: boolean;
+  /** Drugi starš zahteva, da ima vsako sporočilo temo (sam ali v načinu Manj stika). */
+  topicRequired: boolean;
   /** AI pomoč je na voljo: starš z naročnino, AI vklopljen globalno in uporabnik je dal soglasje. */
   aiAvailable: boolean;
   /** Uporabnik je dal soglasje za AI pomoč (ne glede na naročnino). */
@@ -61,7 +61,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
   const [kids, setKids] = useState<Child[]>([]);
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [lowContact, setLowContact] = useState(false);
-  const [peerLowContact, setPeerLowContact] = useState(false);
+  const [topicRequired, setTopicRequired] = useState(false);
   const [aiGlobal, setAiGlobal] = useState(true);
   const [aiConsented, setAiConsented] = useState(false);
   const [aiUsers, setAiUsers] = useState<string[]>([]);
@@ -108,16 +108,16 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         setMembers([]);
         setKids([]);
         setAiUsers([]);
-        setPeerLowContact(false);
+        setTopicRequired(false);
         return;
       }
       const [mRes, cRes, aiRes, lcRes] = await Promise.all([
         supabase.from('family_members').select('family_id, user_id, role, label').eq('family_id', fam.id),
         supabase.from('children').select('*').eq('family_id', fam.id).order('birth_date', { ascending: true }),
         supabase.rpc('ai_members', { p_family: fam.id }),
-        supabase.rpc('peer_low_contact', { p_family: fam.id }),
+        supabase.rpc('topic_required', { p_family: fam.id }),
       ]);
-      setPeerLowContact(lcRes.data === true);
+      setTopicRequired(lcRes.data === true);
       setAiUsers(((aiRes.data ?? []) as unknown[]).map((x) => String(typeof x === 'object' && x ? Object.values(x)[0] : x)));
       const ms = (mRes.data ?? []) as Member[];
       const { data: profiles } = await supabase
@@ -163,7 +163,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       plan,
       can,
       lowContact,
-      peerLowContact,
+      topicRequired,
       refresh,
       memberName: (id) => {
         if (!id) return '';
@@ -172,7 +172,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         return m?.label || m?.profile?.display_name || 'Član';
       },
     };
-  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, plans, lowContact, peerLowContact, aiGlobal, aiConsented, aiUsers, privacy, refresh]);
+  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, plans, lowContact, topicRequired, aiGlobal, aiConsented, aiUsers, privacy, refresh]);
 
   return <Ctx.Provider value={value}>{content}</Ctx.Provider>;
 }

@@ -21,7 +21,7 @@ delete from public.app_settings where key = 'price_label';
 insert into public.app_settings (key, value) values
   ('plans', '[
     {"id":"osnovni","ime":"Osnovni","cena_1":79,"cena_2":145,"opis":"Koledar bivanja, sporočila z zapisom, stroški z delitvijo, kartoteka otrok, izvoz in način Manj stika."},
-    {"id":"standard","ime":"Standard","cena_1":119,"cena_2":219,"opis":"Vse iz Osnovnega ter AI pomoč pri tonu, bistvo prejetih sporočil in čas, ko je drugi starš prebral sporočilo (če ima vklopljen način Manj stika, samo da je prebral).","priljubljen":true},
+    {"id":"standard","ime":"Standard","cena_1":119,"cena_2":219,"opis":"Vse iz Osnovnega ter AI pomoč pri tonu, bistvo prejetih sporočil in čas, ko je drugi starš prebral sporočilo (če drugi starš ne deli časa branja, samo da je prebral).","priljubljen":true},
     {"id":"premium","ime":"Premium","cena_1":169,"cena_2":311,"opis":"Vse iz Standarda ter uvoz obvestil vrtca in šole v koledar in branje računov s fotografije."}
   ]')
 on conflict (key) do update set value = excluded.value;
@@ -182,54 +182,66 @@ grant execute on function public.plan_of(uuid), public.plan_allows(uuid, text) t
 -- Način »Manj stika«
 -- ---------------------------------------------------------------------------
 
--- Za starša, ki preboleva razhod: obvestila enkrat na dan, tihi čas, drugi starš ne vidi,
--- kdaj je sporočilo prebrano, in drugi starš mora pri sporočilu izbrati temo o otrocih.
-alter table public.notification_prefs add column manj_stika boolean not null default false;
+-- Za starša, ki preboleva razhod. »Manj stika« je samo stikalo, ki vklopi več nastavitev hkrati:
+-- obvestila enkrat na dan, tihi čas ter dve nastavitvi, ki ju lahko vsak starš vklopi tudi posebej:
+--   skrij_cas_branja: drugi starš vidi samo »prebrano«, brez časa,
+--   teme_obvezne:     drugi starš mora vsakemu sporočilu izbrati temo o otrocih.
+-- Drugi starš vidi samo učinek teh dveh nastavitev, nikoli tega, ali je vklopljen način Manj stika.
+-- Ker ju starši vklapljajo tudi iz drugih razlogov (zasebnost, red), iz njiju ni mogoče sklepati na Manj stika.
+alter table public.notification_prefs
+  add column manj_stika boolean not null default false,
+  add column skrij_cas_branja boolean not null default false,
+  add column teme_obvezne boolean not null default false;
 
-create or replace function public.low_contact(uid uuid)
+create or replace function public.hides_read_time(uid uuid)
 returns boolean language sql stable security definer set search_path = public
-as $$ select coalesce((select manj_stika from public.notification_prefs where user_id = uid), false); $$;
+as $$ select coalesce((select skrij_cas_branja from public.notification_prefs where user_id = uid), false); $$;
 
--- Ali ima kateri drugi starš v družini vklopljen način Manj stika?
-create or replace function public.peer_low_contact(p_family uuid)
+create or replace function public.wants_topics(uid uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select coalesce((select teme_obvezne from public.notification_prefs where user_id = uid), false); $$;
+
+-- Ali mora ta uporabnik pri sporočilih v družini izbrati temo (ker jo zahteva drugi starš)?
+create or replace function public.topic_required(p_family uuid)
 returns boolean language plpgsql stable security definer set search_path = public
 as $$
 begin
   if not public.is_member(p_family) then raise exception 'Ni dostopa.'; end if;
   return exists (
     select 1 from public.family_members m
-     where m.family_id = p_family and m.role = 'parent' and m.user_id <> auth.uid() and public.low_contact(m.user_id)
+     where m.family_id = p_family and m.role = 'parent' and m.user_id <> auth.uid() and public.wants_topics(m.user_id)
   );
 end;
 $$;
 
--- Sporočilo brez teme ni dovoljeno, če ima prejemnik vklopljen način Manj stika.
-create or replace function public.messages_low_contact_topic()
+-- Sporočilo brez teme ni dovoljeno, če prejemnik zahteva teme.
+create or replace function public.messages_require_topic()
 returns trigger language plpgsql security definer set search_path = public
 as $$
 begin
   if new.topic = 'general' and exists (
     select 1 from public.family_members m
-     where m.family_id = new.family_id and m.role = 'parent' and m.user_id <> new.sender_id and public.low_contact(m.user_id)
+     where m.family_id = new.family_id and m.role = 'parent' and m.user_id <> new.sender_id and public.wants_topics(m.user_id)
   ) then
     raise exception 'V tej družini ima vsako sporočilo temo, ki zadeva otroke. Izberite temo nad sporočili.';
   end if;
   return new;
 end;
 $$;
-create trigger messages_low_contact before insert on public.messages
-  for each row execute function public.messages_low_contact_topic();
+create trigger messages_require_topic before insert on public.messages
+  for each row execute function public.messages_require_topic();
 
--- Čas branja starša v načinu Manj stika vidita samo on in opazovalec (strokovnjak), drugi starš ne.
+-- Neposreden dostop do potrdil o branju: vrstic starša, ki skriva čas branja, drugi starš ne dobi.
+-- Zaslon in izvoz uporabljata read_status spodaj.
 drop policy reads_read on public.message_reads;
 create policy reads_read on public.message_reads for select to authenticated using (
   exists (select 1 from public.messages m where m.id = message_id and public.can_read_private(m.family_id)
             and (message_reads.user_id = auth.uid()
                  or public.member_role_of(m.family_id) = 'observer'
-                 or not public.low_contact(message_reads.user_id))));
+                 or not public.hides_read_time(message_reads.user_id))));
 
--- Stanje branja za zaslon in izvoz. Pri staršu v načinu Manj stika drugi starš vidi samo,
--- da je sporočilo prebrano, brez časa (read_at je null). Čas vidita bralec sam in opazovalec.
+-- Stanje branja za zaslon in izvoz. Pri staršu, ki skriva čas branja, drugi starš vidi samo,
+-- da je sporočilo prebrano (read_at je null). Čas vidita bralec sam in opazovalec.
 create or replace function public.read_status(p_ids uuid[])
 returns table (message_id uuid, user_id uuid, read_at timestamptz)
 language sql stable security definer set search_path = public
@@ -237,7 +249,7 @@ as $$
   select r.message_id, r.user_id,
          case when r.user_id = auth.uid()
                 or public.member_role_of(m.family_id) = 'observer'
-                or not public.low_contact(r.user_id)
+                or not public.hides_read_time(r.user_id)
               then r.read_at end
   from public.message_reads r
   join public.messages m on m.id = r.message_id
@@ -247,5 +259,8 @@ $$;
 revoke execute on function public.read_status(uuid[]) from public, anon;
 grant execute on function public.read_status(uuid[]) to authenticated;
 
-revoke execute on function public.low_contact(uuid) from public, anon;
-grant execute on function public.peer_low_contact(uuid) to authenticated;
+-- hides_read_time kliče pravilo dostopa, zato ga mora smeti klicati prijavljen uporabnik.
+-- Razkrije samo to, kar drugi starš že vidi (»prebrano« brez časa), nič o načinu Manj stika.
+revoke execute on function public.hides_read_time(uuid) from public, anon;
+revoke execute on function public.wants_topics(uuid) from public, anon, authenticated;
+grant execute on function public.topic_required(uuid) to authenticated;

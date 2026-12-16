@@ -298,12 +298,13 @@ select pg_temp.ok(public.plan_of(pg_temp.uid('brez@test.si')) is null and not pu
 update public.subscriptions set status = 'active', source = 'stripe', plan = 'standard', current_period_end = now() + interval '1 year'
  where user_id in (pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'));
 select pg_temp.login('oce@test.si'); set role authenticated;
-update public.notification_prefs set manj_stika = true, messages_mode = 'dnevno' where user_id = auth.uid();
-select pg_temp.ok(not public.peer_low_contact(:'fam'), 'starš v načinu Manj stika ne dobi omejitev zase');
+update public.notification_prefs set manj_stika = true, skrij_cas_branja = true, teme_obvezne = true, messages_mode = 'dnevno' where user_id = auth.uid();
+select pg_temp.ok(not public.topic_required(:'fam'), 'starš v načinu Manj stika ne dobi omejitev zase');
 reset role;
 
 select pg_temp.login('mama@test.si'); set role authenticated;
-select pg_temp.ok(public.peer_low_contact(:'fam'), 'drugi starš vidi, da je vklopljen način Manj stika');
+select pg_temp.ok(public.topic_required(:'fam'), 'drugi starš ve samo, da mora izbrati temo');
+select pg_temp.ok((select count(*) = 0 from public.notification_prefs where manj_stika), 'drugi starš ne more prebrati, ali je vklopljen način Manj stika');
 select pg_temp.fails(format($$insert into public.messages (family_id, body) values (%L, 'Kako si kaj?')$$, :'fam'), 'sporočilo brez teme ni dovoljeno, ko ima prejemnik Manj stika');
 insert into public.messages (family_id, topic, body) values (:'fam', 'school', 'Roditeljski sestanek je v torek ob 17.00.') returning id as lc_msg \gset
 reset role;
@@ -325,9 +326,26 @@ select pg_temp.ok((select count(*) = 1 from public.message_reads where message_i
 select pg_temp.ok((select bool_and(read_at is not null) from public.read_status(array[:'lc_msg']::uuid[])), 'strokovnjak prek read_status vidi točen čas');
 reset role;
 select pg_temp.login('tujec@test.si'); set role authenticated;
-select pg_temp.fails(format($$select public.peer_low_contact(%L)$$, :'fam'), 'tujec ne vidi nastavitev družine');
+select pg_temp.fails(format($$select public.topic_required(%L)$$, :'fam'), 'tujec ne vidi nastavitev družine');
 select pg_temp.ok((select count(*) = 0 from public.read_status(array[:'lc_msg']::uuid[])), 'tujec ne vidi stanja branja');
 reset role;
+
+-- Nastavitvi delujeta tudi posebej, brez načina Manj stika.
+select pg_temp.login('oce@test.si'); set role authenticated;
+update public.notification_prefs set manj_stika = false, skrij_cas_branja = false, teme_obvezne = true where user_id = auth.uid();
+reset role;
+select pg_temp.login('mama@test.si'); set role authenticated;
+select pg_temp.ok(public.topic_required(:'fam'), 'samo »teme obvezne« zahteva temo tudi brez načina Manj stika');
+select pg_temp.ok((select bool_and(read_at is not null) from public.read_status(array[:'lc_msg']::uuid[])), 'brez skrivanja časa drugi starš spet vidi čas branja');
+reset role;
+select pg_temp.login('oce@test.si'); set role authenticated;
+update public.notification_prefs set teme_obvezne = false, skrij_cas_branja = true where user_id = auth.uid();
+reset role;
+select pg_temp.login('mama@test.si'); set role authenticated;
+select pg_temp.ok(not public.topic_required(:'fam'), 'samo »skrij čas branja« ne zahteva teme');
+select pg_temp.ok((select bool_and(read_at is null) from public.read_status(array[:'lc_msg']::uuid[])), 'samo »skrij čas branja« skrije čas');
+reset role;
+
 
 -- ---------------------------------------------------------------------------
 -- Plačilo za drugega starša

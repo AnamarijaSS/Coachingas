@@ -17,13 +17,13 @@ import type { Message, MessageRead, Topic } from '@/lib/types';
 
 
 export default function Sporocila() {
-  const { family, userId, canWrite, memberName, aiAvailable, peerAi, can, lowContact, peerLowContact } = useApp();
-  // Pri drugem staršu v načinu Manj stika baza vrne samo »prebrano«, brez časa.
+  const { family, userId, canWrite, memberName, aiAvailable, peerAi, can, lowContact, topicRequired } = useApp();
+  // Če drugi starš skriva čas branja, baza vrne samo »prebrano«, brez časa.
   const showReads = can('standard');
   const [messages, setMessages] = useState<Message[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [topic, setTopic] = useState<Topic | 'all'>('all');
-  const needsTopic = peerLowContact && (topic === 'all' || topic === 'general');
+  const needsTopic = topicRequired && (topic === 'all' || topic === 'general');
   const [draft, setDraft] = useState('');
   const [warning, setWarning] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);

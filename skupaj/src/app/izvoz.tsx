@@ -36,6 +36,7 @@ export default function Izvoz() {
 
   function buildHtml(): string {
     const last = messages[messages.length - 1];
+    const timeHidden = reads.some((r) => !r.read_at);
     const rows = messages
       .map((m) => {
         const read = reads.find((r) => r.message_id === m.id && r.user_id !== m.sender_id);
@@ -64,6 +65,7 @@ export default function Izvoz() {
       }.</p>
       <p>Končna kontrolna vsota (SHA-256): <span class="h">${last ? last.hash : '—'}</span></p>
       <p>Časi so zabeleženi na strežniku. Vsako sporočilo vsebuje kontrolno vsoto prejšnjega, zato bi se vsaka naknadna sprememba pokazala.</p>
+      ${timeHidden ? '<p>Oznaka »prebrano« brez časa pomeni, da je prejemnik sporočilo odprl, a v nastavitvah ne deli časa branja. Točen čas je zabeležen na strežniku; v izvozu ga vidita prejemnik sam in strokovnjak, ki ima dostop do družine.</p>' : ''}
       <table><thead><tr><th>#</th><th>Čas</th><th>Pošiljatelj</th><th>Tema</th><th>Sporočilo</th><th>Kontrolna vsota</th></tr></thead>
       <tbody>${rows}</tbody></table></body></html>`;
   }
