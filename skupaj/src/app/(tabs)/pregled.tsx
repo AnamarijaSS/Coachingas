@@ -151,7 +151,7 @@ export default function Pregled() {
       {firstSteps.length > 0 && (
         <Card>
           <H2>Prvi koraki</H2>
-          <P small muted>Ko je vse nastavljeno, Skupaj sam opomni na predaje, stroške in prošnje.</P>
+          <P small muted>Ko je vse nastavljeno, Nestalong sam opomni na predaje, stroške in prošnje.</P>
           {firstSteps.map((s) => (
             <LinkLine key={s.title} title={s.title} onPress={() => router.push(s.href)} />
           ))}

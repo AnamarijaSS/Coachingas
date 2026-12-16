@@ -1,4 +1,4 @@
--- Skupaj: AI pomoč, obvestila in pregled za zadrževanje strank.
+-- Nestalong: AI pomoč, obvestila in pregled za zadrževanje strank.
 -- AI nikoli ne spreminja ali skriva zapisa: shranjuje samo porabo in pomožne povzetke za bralca.
 
 -- ---------------------------------------------------------------------------

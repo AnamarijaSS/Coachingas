@@ -24,7 +24,7 @@ export async function registerPush(): Promise<string | null> {
   if (!Device.isDevice) return 'Obvestila delujejo samo na pravem telefonu, ne v simulatorju.';
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Skupaj',
+      name: 'Nestalong',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }

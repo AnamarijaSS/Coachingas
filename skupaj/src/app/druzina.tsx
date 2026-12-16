@@ -44,7 +44,7 @@ export default function Druzina() {
 
   async function share(inv: Invitation) {
     await Share.share({
-      message: `Povabilo v aplikacijo Skupaj za družino ${family?.name}. Namestite aplikacijo, ustvarite račun in vpišite kodo: ${inv.code}`,
+      message: `Povabilo v aplikacijo Nestalong za družino ${family?.name}. Namestite aplikacijo, ustvarite račun in vpišite kodo: ${inv.code}`,
     });
   }
 

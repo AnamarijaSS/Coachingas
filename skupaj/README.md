@@ -1,4 +1,4 @@
-# Skupaj
+# Nestalong
 
 Aplikacija za sostarševstvo za iOS, Android in splet. Ena koda (Expo, React Native), zaledje Supabase v EU, plačila prek Stripa.
 
@@ -39,12 +39,12 @@ Vsa pravila (kdo kaj vidi, kdo sme pisati, nespremenljivost zapisov, naročnina)
    npx supabase db push
    ```
 3. V nadzorni plošči: **Authentication › Sign In / Providers › Email**: vklopljeno. Potrditev e-naslova priporočamo vklopljeno.
-4. **Authentication › URL Configuration**: Site URL nastavite na spletni naslov aplikacije (npr. `https://app.skupaj.si`).
+4. **Authentication › URL Configuration**: Site URL nastavite na spletni naslov aplikacije (npr. `https://app.nestalong.com`).
 5. Za e-pošto v slovenščini prevedite predloge v **Authentication › Email Templates** in nastavite lasten SMTP.
 
 ## 2. Stripe
 
-1. V Stripe ustvarite izdelek **Skupaj, letna naročnina** s ponavljajočo ceno **150 EUR na leto**.
+1. V Stripe ustvarite izdelek **Nestalong, letna naročnina** s ponavljajočo ceno **150 EUR na leto**.
    Ali je cena z DDV ali brez, določite pri ceni (Tax behavior) in z računovodjo.
 2. Skrivnosti za funkcije:
    ```bash
@@ -52,7 +52,7 @@ Vsa pravila (kdo kaj vidi, kdo sme pisati, nespremenljivost zapisov, naročnina)
      STRIPE_SECRET_KEY=sk_live_... \
      STRIPE_PRICE_ID=price_... \
      STRIPE_WEBHOOK_SECRET=whsec_... \
-     APP_URL=https://app.skupaj.si \
+     APP_URL=https://app.nestalong.com \
      STRIPE_AUTOMATIC_TAX=false
    npx supabase functions deploy create-checkout
    npx supabase functions deploy billing-portal
@@ -74,7 +74,7 @@ Vsak korak zahteva vaš račun pri ponudniku, zato ga naredite vi. Po vrsti traj
 2. **Billing**: dodajte kartico, kupite začetni kredit (npr. 10 $) in pustite samodejno polnjenje izklopljeno, dokler ne vidite prave porabe.
 3. **Limits**: nastavite mesečno omejitev porabe, npr. **20 $**. Pri modelu Haiku 5.5 je najslabši primer okoli 0,75 € na starša na leto,
    zato 20 $ na mesec zadošča za več sto staršev. Omejitev je varovalka, če bi kdo zlorabil ključ. Aplikacija ima še svojo: 150 AI pomoči na starša na mesec.
-4. **API keys**: ustvarite ključ z imenom `skupaj-produkcija` in ga takoj vpišite (konzola ga pokaže samo enkrat):
+4. **API keys**: ustvarite ključ z imenom `nestalong-produkcija` in ga takoj vpišite (konzola ga pokaže samo enkrat):
    ```bash
    npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
    npx supabase functions deploy ai
@@ -115,7 +115,7 @@ Obvestila ne delujejo v Expo Go, potrebna je razvojna ali prava različica aplik
      --environment production --environment preview --environment development --visibility plaintext
    ```
 2. **Android** (Firebase je brezplačen):
-   1. V [Firebase konzoli](https://console.firebase.google.com) ustvarite projekt in dodajte Android aplikacijo s paketom `si.skupaj.app`.
+   1. V [Firebase konzoli](https://console.firebase.google.com) ustvarite projekt in dodajte Android aplikacijo s paketom `com.nestalong.app`.
    2. Prenesite `google-services.json` v mapo `skupaj/` in v `app.json` pod `android` dodajte `"googleServicesFile": "./google-services.json"`.
    3. **Project settings › Service accounts › Generate new private key** prenese ključ JSON. Ta ključ je skrivnost: ne shranjujte ga v git.
    4. `npx eas-cli credentials -p android` › production › **Google Service Account** › FCM V1 › naložite ključ JSON.

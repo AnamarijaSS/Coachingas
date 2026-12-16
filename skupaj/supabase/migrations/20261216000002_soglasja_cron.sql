@@ -136,17 +136,17 @@ begin
   if to_regclass('vault.secrets') is null then raise exception 'Supabase Vault ni na voljo.'; end if;
   if p_project_url !~ '^https?://' then raise exception 'Vpišite naslov projekta, npr. https://abcd.supabase.co'; end if;
 
-  execute 'select id from vault.secrets where name = $1' into existing using 'skupaj_project_url';
+  execute 'select id from vault.secrets where name = $1' into existing using 'nestalong_project_url';
   if existing is null then
-    execute 'select vault.create_secret($1, $2)' using rtrim(p_project_url, '/'), 'skupaj_project_url';
+    execute 'select vault.create_secret($1, $2)' using rtrim(p_project_url, '/'), 'nestalong_project_url';
   else
     execute 'select vault.update_secret($1, $2)' using existing, rtrim(p_project_url, '/');
   end if;
 
-  execute 'select id from vault.secrets where name = $1' into existing using 'skupaj_cron_secret';
+  execute 'select id from vault.secrets where name = $1' into existing using 'nestalong_cron_secret';
   if existing is null then
     execute 'select vault.create_secret($1, $2)'
-      using encode(extensions.gen_random_bytes(24), 'hex'), 'skupaj_cron_secret';
+      using encode(extensions.gen_random_bytes(24), 'hex'), 'nestalong_cron_secret';
   end if;
   return 'Obvestila so nastavljena. Prvi zagon bo v 2 minutah.';
 end;
@@ -157,7 +157,7 @@ create or replace function public.cron_secret_ok(p_secret text)
 returns boolean
 language sql stable security definer set search_path = public
 as $$
-  select p_secret is not null and length(p_secret) >= 32 and p_secret = public.vault_secret('skupaj_cron_secret');
+  select p_secret is not null and length(p_secret) >= 32 and p_secret = public.vault_secret('nestalong_cron_secret');
 $$;
 
 create or replace function public.run_obvestila()
@@ -165,8 +165,8 @@ returns bigint
 language plpgsql security definer set search_path = public
 as $$
 declare
-  url text := public.vault_secret('skupaj_project_url');
-  secret text := public.vault_secret('skupaj_cron_secret');
+  url text := public.vault_secret('nestalong_project_url');
+  secret text := public.vault_secret('nestalong_cron_secret');
   request_id bigint;
 begin
   if url is null or secret is null or to_regnamespace('net') is null then return null; end if;
@@ -181,7 +181,7 @@ $$;
 do $$
 begin
   if to_regnamespace('cron') is not null then
-    perform cron.schedule('skupaj-obvestila', '*/2 * * * *', 'select public.run_obvestila()');
+    perform cron.schedule('nestalong-obvestila', '*/2 * * * *', 'select public.run_obvestila()');
   end if;
 end;
 $$;

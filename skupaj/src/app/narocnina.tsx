@@ -100,7 +100,7 @@ export default function Narocnina() {
       </Card>
       {stats && (
         <Card>
-          <H2>Kaj ste uredili s Skupaj</H2>
+          <H2>Kaj ste uredili z Nestalong</H2>
           <P small>
             {stats.messages} sporočil z zapisom, {stats.swaps_accepted} dogovorjenih zamenjav, {stats.expenses_decided} urejenih stroškov
             {stats.expenses_cents ? ` (${formatEur(stats.expenses_cents)})` : ''}, {stats.events} dogodkov v koledarju.

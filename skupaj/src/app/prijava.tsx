@@ -53,7 +53,7 @@ export default function Prijava() {
 
   return (
     <Screen>
-      <Eyebrow>Skupaj</Eyebrow>
+      <Eyebrow>Nestalong</Eyebrow>
       <H1>{mode === 'login' ? 'Prijava' : 'Nov račun'}</H1>
       <P muted>Skupni koledar, sporočila z zapisom, stroški in kartoteka otrok za starša, ki ne živita skupaj.</P>
       <Card>

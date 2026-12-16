@@ -10,7 +10,7 @@ export const PRIVACY_SECTIONS: { title: string; items: string[] }[] = [
   {
     "title": "Kdo upravlja vaše podatke",
     "items": [
-      "Upravljavec podatkov v aplikaciji Skupaj je [IME PODJETJA], [NASLOV], matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST]."
+      "Upravljavec podatkov v aplikaciji Nestalong je [IME PODJETJA], [NASLOV], matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST]."
     ]
   },
   {

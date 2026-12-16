@@ -1,4 +1,4 @@
-# Politika zasebnosti aplikacije Skupaj
+# Politika zasebnosti aplikacije Nestalong
 
 Različica 2026-12. **Osnutek: pred objavo naj ga pregleda pravnik**, ki tudi dopolni podatke v oglatih oklepajih.
 Ozadje odločitev in odprta vprašanja za pravnika: [pravni-del.md](pravni-del.md).
@@ -7,7 +7,7 @@ da aplikacija novo različico ponudi v sprejem.
 
 ## 1. Kdo upravlja vaše podatke
 
-Upravljavec podatkov v aplikaciji Skupaj je [IME PODJETJA], [NASLOV], matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST].
+Upravljavec podatkov v aplikaciji Nestalong je [IME PODJETJA], [NASLOV], matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST].
 
 ## 2. Katere podatke obdelujemo
 

@@ -13,14 +13,14 @@ import NotConfigured from '@/components/NotConfigured';
 function useWebFonts() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    if (document.getElementById('skupaj-fonts')) return;
+    if (document.getElementById('nestalong-fonts')) return;
     const link = document.createElement('link');
-    link.id = 'skupaj-fonts';
+    link.id = 'nestalong-fonts';
     link.rel = 'stylesheet';
     link.href =
       'https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Work+Sans:wght@400;500;600&display=swap';
     document.head.appendChild(link);
-    document.title = 'Skupaj';
+    document.title = 'Nestalong';
   }, []);
 }
 

@@ -1,4 +1,4 @@
--- Skupaj: osnovna shema
+-- Nestalong: osnovna shema
 -- Podatki o družini, otrocih, koledarju, sporočilih, stroških in naročninah.
 -- Vsa pravila dostopa so v bazi (RLS), aplikacija jim ne more uiti.
 

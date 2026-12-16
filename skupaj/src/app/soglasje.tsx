@@ -23,7 +23,7 @@ export default function Soglasje() {
 
   return (
     <Screen>
-      <Eyebrow>Skupaj</Eyebrow>
+      <Eyebrow>Nestalong</Eyebrow>
       <H1>Politika zasebnosti</H1>
       <P muted>Preden nadaljujete, preberite, kako ravnamo s podatki vaše družine.</P>
       <Politika />

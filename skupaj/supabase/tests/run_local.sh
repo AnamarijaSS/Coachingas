@@ -2,7 +2,7 @@
 # Zažene PostgreSQL v Dockerju, uveljavi migracije in požene teste baze.
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
-NAME=skupaj-test-db
+NAME=nestalong-test-db
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=test -p 54329:5432 postgres:16-alpine >/dev/null
 export PGPASSWORD=test

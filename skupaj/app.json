@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Skupaj",
-    "slug": "skupaj",
+    "name": "Nestalong",
+    "slug": "nestalong",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "si.skupaj.app",
+      "bundleIdentifier": "com.nestalong.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -21,7 +21,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "si.skupaj.app",
+      "package": "com.nestalong.app",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
       ]
@@ -42,6 +42,6 @@
         }
       ]
     ],
-    "scheme": "skupaj"
+    "scheme": "nestalong"
   }
 }

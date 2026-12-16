@@ -36,7 +36,7 @@ export default function Vec() {
           await unregisterPush();
           await supabase.auth.signOut();
         }} />
-      <P small muted>Skupaj · podatki so shranjeni v EU.</P>
+      <P small muted>Nestalong · podatki so shranjeni v EU.</P>
     </Screen>
   );
 }
