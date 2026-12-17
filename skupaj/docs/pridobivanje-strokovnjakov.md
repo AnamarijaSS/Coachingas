@@ -83,6 +83,24 @@ Kaj prilagodite: ime mediatorja in kraj, dva termina, povezavo do politike zaseb
 3. Pokažite samo tisti del aplikacije, ki odgovori na to: urnik, stroški ali Manj stika.
 4. Predlagajte en korak: tri kode za tri pare, klic čez mesec.
 
+## 6a. Predstavitev v 20 minutah (vodite vi)
+
+Prvi pogovor z mediatorjem vodite vi. Prednost: kot coach govorite isti jezik kot mediator in poznate
+starše v razhodu iz prakse. Pazite na eno stvar: predstavljate se kot sodelavka pri razvoju orodja, ne kot
+prodajalka, sicer mediator zapre vrata.
+
+| Minute | Kaj | Kako |
+|---|---|---|
+| 0 do 5 | Njegov problem | »Kje se pri vaših parih dogovor po mediaciji najpogosteje zalomi?« Zapišite točne besede. |
+| 5 do 12 | Pokažete aplikacijo na demo družini | samo tri zaslone, ki odgovorijo na njegov odgovor: urnik in zamenjava dni, stroški s potrditvijo, Manj stika |
+| 12 do 15 | Kaj vidi on | prijava kot opazovalec: vidi zapis, ne more pisati |
+| 15 do 18 | Kaj ponujamo | račun, 10 kod, brez provizij |
+| 18 do 20 | En korak | »Bi lahko aplikacijo omenili trem parom do konca februarja? Pokličem vas čez mesec.« |
+
+Pred prvo predstavitvijo potrebujete **objavljeno spletno različico z demo družino** (dva starša, dva
+otroka, nekaj sporočil in stroškov) in **pregledano politiko zasebnosti**. Brez tega pogovor ostane pri
+besedah.
+
 ## 7. Spremljanje
 
 Preglednica s stolpci: ime, skupina (1 do 5), kraj, datum prvega stika, odziv, predstavitev da/ne,
