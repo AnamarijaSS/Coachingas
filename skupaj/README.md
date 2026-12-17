@@ -182,8 +182,9 @@ npm run ios               # iOS (potrebna razvojna različica, glej spodaj)
 npm run android
 ```
 
-Spletna različica: `npm run build:web` ustvari mapo `dist/`, ki jo objavite na Vercelu, Netlifyju ali drugem statičnem gostovanju
-(vse poti preusmerite na `index.html`).
+Spletna različica: `vercel.json` je pripravljen. Na Vercelu uvozite repozitorij, kot korensko mapo izberite `skupaj`
+in dodajte spremenljivki `EXPO_PUBLIC_SUPABASE_URL` in `EXPO_PUBLIC_SUPABASE_ANON_KEY` (obe sta javni in pristaneta v brskalniku).
+Lokalno: `npm run build:web` ustvari mapo `dist/`.
 
 Mobilni različici: `npx eas-cli build -p ios` in `-p android`, nato `npx eas-cli submit`.
 
