@@ -183,7 +183,6 @@ export type NotificationPrefs = {
   ai_enabled: boolean;
   ai_consent_at?: string | null;
   manj_stika: boolean;
-  skrij_cas_branja: boolean;
   teme_obvezne: boolean;
 };
 

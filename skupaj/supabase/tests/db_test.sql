@@ -298,7 +298,7 @@ select pg_temp.ok(public.plan_of(pg_temp.uid('brez@test.si')) is null and not pu
 update public.subscriptions set status = 'active', source = 'stripe', plan = 'standard', current_period_end = now() + interval '1 year'
  where user_id in (pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'));
 select pg_temp.login('oce@test.si'); set role authenticated;
-update public.notification_prefs set manj_stika = true, skrij_cas_branja = true, teme_obvezne = true, messages_mode = 'dnevno' where user_id = auth.uid();
+update public.notification_prefs set manj_stika = true, teme_obvezne = true, messages_mode = 'dnevno' where user_id = auth.uid();
 select pg_temp.ok(not public.topic_required(:'fam'), 'starš v načinu Manj stika ne dobi omejitev zase');
 reset role;
 
@@ -330,20 +330,19 @@ select pg_temp.fails(format($$select public.topic_required(%L)$$, :'fam'), 'tuje
 select pg_temp.ok((select count(*) = 0 from public.read_status(array[:'lc_msg']::uuid[])), 'tujec ne vidi stanja branja');
 reset role;
 
--- Nastavitvi delujeta tudi posebej, brez načina Manj stika.
+-- »Teme obvezne« deluje tudi brez načina Manj stika, čas branja pa se skrije samo v njem.
 select pg_temp.login('oce@test.si'); set role authenticated;
-update public.notification_prefs set manj_stika = false, skrij_cas_branja = false, teme_obvezne = true where user_id = auth.uid();
+update public.notification_prefs set manj_stika = false, teme_obvezne = true where user_id = auth.uid();
 reset role;
 select pg_temp.login('mama@test.si'); set role authenticated;
 select pg_temp.ok(public.topic_required(:'fam'), 'samo »teme obvezne« zahteva temo tudi brez načina Manj stika');
-select pg_temp.ok((select bool_and(read_at is not null) from public.read_status(array[:'lc_msg']::uuid[])), 'brez skrivanja časa drugi starš spet vidi čas branja');
+select pg_temp.ok((select bool_and(read_at is not null) from public.read_status(array[:'lc_msg']::uuid[])), 'brez načina Manj stika drugi starš spet vidi čas branja');
 reset role;
 select pg_temp.login('oce@test.si'); set role authenticated;
-update public.notification_prefs set teme_obvezne = false, skrij_cas_branja = true where user_id = auth.uid();
+update public.notification_prefs set teme_obvezne = false where user_id = auth.uid();
 reset role;
 select pg_temp.login('mama@test.si'); set role authenticated;
-select pg_temp.ok(not public.topic_required(:'fam'), 'samo »skrij čas branja« ne zahteva teme');
-select pg_temp.ok((select bool_and(read_at is null) from public.read_status(array[:'lc_msg']::uuid[])), 'samo »skrij čas branja« skrije čas');
+select pg_temp.ok(not public.topic_required(:'fam'), 'brez obveznih tem in brez Manj stika tema ni zahtevana');
 reset role;
 
 

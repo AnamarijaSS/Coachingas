@@ -182,20 +182,19 @@ grant execute on function public.plan_of(uuid), public.plan_allows(uuid, text) t
 -- Način »Manj stika«
 -- ---------------------------------------------------------------------------
 
--- Za starša, ki preboleva razhod. »Manj stika« je samo stikalo, ki vklopi več nastavitev hkrati:
--- obvestila enkrat na dan, tihi čas ter dve nastavitvi, ki ju lahko vsak starš vklopi tudi posebej:
---   skrij_cas_branja: drugi starš vidi samo »prebrano«, brez časa,
---   teme_obvezne:     drugi starš mora vsakemu sporočilu izbrati temo o otrocih.
--- Drugi starš vidi samo učinek teh dveh nastavitev, nikoli tega, ali je vklopljen način Manj stika.
--- Ker ju starši vklapljajo tudi iz drugih razlogov (zasebnost, red), iz njiju ni mogoče sklepati na Manj stika.
+-- Za starša, ki preboleva razhod. »Manj stika« vklopi obvestila enkrat na dan, tihi čas,
+-- obvezne teme in skrit čas branja.
+--   teme_obvezne: drugi starš mora vsakemu sporočilu izbrati temo o otrocih. To lahko vsak starš
+--                 vklopi tudi posebej, zato iz tega ni mogoče sklepati na Manj stika.
+--   Čas branja se skrije samo v načinu Manj stika. Tako ostane čas branja zanesljiv del paketa
+--   Standard; cena je, da »prebrano« brez časa drugemu staršu pove, da je Manj stika vklopljen.
 alter table public.notification_prefs
   add column manj_stika boolean not null default false,
-  add column skrij_cas_branja boolean not null default false,
   add column teme_obvezne boolean not null default false;
 
 create or replace function public.hides_read_time(uid uuid)
 returns boolean language sql stable security definer set search_path = public
-as $$ select coalesce((select skrij_cas_branja from public.notification_prefs where user_id = uid), false); $$;
+as $$ select coalesce((select manj_stika from public.notification_prefs where user_id = uid), false); $$;
 
 create or replace function public.wants_topics(uid uuid)
 returns boolean language sql stable security definer set search_path = public
@@ -260,7 +259,7 @@ revoke execute on function public.read_status(uuid[]) from public, anon;
 grant execute on function public.read_status(uuid[]) to authenticated;
 
 -- hides_read_time kliče pravilo dostopa, zato ga mora smeti klicati prijavljen uporabnik.
--- Razkrije samo to, kar drugi starš že vidi (»prebrano« brez časa), nič o načinu Manj stika.
+-- Razkrije samo to, kar drugi starš že vidi (»prebrano« brez časa).
 revoke execute on function public.hides_read_time(uuid) from public, anon;
 revoke execute on function public.wants_topics(uuid) from public, anon, authenticated;
 grant execute on function public.topic_required(uuid) to authenticated;

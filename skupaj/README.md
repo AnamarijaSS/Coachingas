@@ -13,7 +13,7 @@ Funkcije:
 - **AI pomoč** (vključena v naročnino, neobvezna, samo s soglasjem): mirnejša različica osnutka po metodi BIFF, bistvo prejetega sporočila (izvirnik ostane viden), branje računa s fotografije, obvestilo vrtca ali šole v koledar. AI samo predlaga; pošlje, shrani ali doda vedno starš.
 - **Obvestila**: nova sporočila, prošnje, stroški, predaja jutri, odprte zadeve po 3 oz. 7 dneh, konec preizkusa, podaljšanje naročnine 7 dni prej. Tihi čas, sporočila enkrat na dan, besedila brez vsebine sporočil.
 - **Paketi** (na starša, z DDV): Osnovni 79 € na leto, Standard 119 € (AI pomoč pri tonu, bistvo prejetih sporočil, čas branja), Premium 169 € (branje računov in obvestil vrtca). Za dve leti 8 % ceneje. En starš lahko plača za oba. 14 dni preizkusa s paketom Premium, darilne kode za brezplačne račune. Brez naročnine ostane dostop za branje in izvoz.
-- **Način Manj stika** (v vseh paketih): en gumb za čas po razhodu. Obvestila enkrat na dan, tihi čas ter dve nastavitvi, ki ju vsak starš lahko vklopi tudi posebej: »Ne deli časa branja« (drugi starš vidi samo »prebrano«) in »Vsako sporočilo naj ima temo«. Drugi starš vidi samo učinek teh dveh nastavitev, ne pa, da je vklopljen Manj stika.
+- **Način Manj stika** (v vseh paketih): en gumb za čas po razhodu. Obvestila enkrat na dan, tihi čas, drugi starš vidi samo »prebrano« brez časa in mora vsakemu sporočilu izbrati temo o otrocih. Čas branja se skrije samo v tem načinu, zato ostane zanesljiv del paketa Standard. Obvezne teme lahko vsak starš vklopi tudi posebej.
 - **Izvoz z overjeno verigo kontrolnih vsot** je v vseh paketih. **Shramba** nima omejitve po paketih (edine datoteke so fotografije računov); ena datoteka je omejena na 5 MB.
 
 Ozadje odločitev (potrebe staršev v hudem konfliktu, trg, stroški in marža): [docs/ai-in-zadrzevanje.md](docs/ai-in-zadrzevanje.md).
@@ -226,7 +226,7 @@ Znesek, ki se dejansko zaračuna, spremenite v Stripu (nova cena in nov ID v `ST
 
 ```bash
 npm run typecheck   # TypeScript
-npm run test:db     # 118 testov pravil dostopa, nespremenljivosti, obvestil, AI porabe, soglasij, paketov in načina Manj stika (potreben Docker)
+npm run test:db     # 117 testov pravil dostopa, nespremenljivosti, obvestil, AI porabe, soglasij, paketov in načina Manj stika (potreben Docker)
 ```
 
 ## Kaj še manjka pred javnim zagonom
