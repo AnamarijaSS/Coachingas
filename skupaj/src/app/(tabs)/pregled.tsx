@@ -105,9 +105,9 @@ export default function Pregled() {
   for (const e of school.tests) {
     const d = toIso(new Date(e.starts_at));
     if (d < today || d > addDays(today, 7)) continue;
-    const subj = e.subject ? ` iz predmeta ${e.subject}` : '';
-    if (inPrep(e, today) && parentOn(today, school.schedules, school.overrides) === userId) schoolItems.push(`${childName(e.child_id)}: vaja za test${subj}, test ${dayWord(d)}`);
-    else schoolItems.push(`${childName(e.child_id)}: test${subj}, ${dayWord(d)}`);
+    const subj = e.subject ? ` (${e.subject})` : '';
+    if (inPrep(e, today) && parentOn(today, school.schedules, school.overrides) === userId) schoolItems.push(`${childName(e.child_id)}: vaja za ocenjevanje${subj}, ocenjevanje ${dayWord(d)}`);
+    else schoolItems.push(`${childName(e.child_id)}: ocenjevanje${subj}, ${dayWord(d)}`);
   }
   for (const d of [today, addDays(today, 1)]) {
     for (const a of activitiesOn(d, school.activities)) {

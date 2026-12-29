@@ -1,4 +1,4 @@
-// Šolske obveznosti: testi s pripravo, nastopi, tedenski treningi s prevozom.
+// Šolske obveznosti: ocenjevanja s pripravo, nastopi, tedenski treningi s prevozom.
 import { useCallback, useState } from 'react';
 import { parentOn, type Schedules } from './custody';
 import { addDays, toIso, todayIso, weekdayIndex } from './dates';
@@ -62,6 +62,7 @@ export function driverFor(
 export type SchoolData = {
   tests: EventRow[];
   performances: EventRow[];
+  other: EventRow[];
   attendance: Attendance[];
   activities: RecurringActivity[];
   drivers: ActivityDriver[];
@@ -69,7 +70,7 @@ export type SchoolData = {
   overrides: Map<string, Override>;
 };
 
-const EMPTY: SchoolData = { tests: [], performances: [], attendance: [], activities: [], drivers: [], schedules: [], overrides: new Map() };
+const EMPTY: SchoolData = { tests: [], performances: [], other: [], attendance: [], activities: [], drivers: [], schedules: [], overrides: new Map() };
 
 /** Naloži vse za šolske obveznosti: zadnjih 14 dni in naslednjih 60. */
 export function useSchool(familyId: string | undefined) {
@@ -81,7 +82,7 @@ export function useSchool(familyId: string | undefined) {
     const from = new Date(addDays(todayIso(), -14) + 'T00:00:00').toISOString();
     const to = new Date(addDays(todayIso(), 60) + 'T00:00:00').toISOString();
     const [ev, at, ac, dr, s, o] = await Promise.all([
-      supabase.from('events').select('*').eq('family_id', familyId).in('category', ['test', 'performance']).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
+      supabase.from('events').select('*').eq('family_id', familyId).in('category', ['test', 'performance', 'school']).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
       supabase.from('event_attendance').select('event_id, family_id, user_id, status').eq('family_id', familyId),
       supabase.from('recurring_activities').select('*').eq('family_id', familyId).order('created_at'),
       supabase.from('activity_drivers').select('activity_id, family_id, day, driver_id').eq('family_id', familyId).gte('day', addDays(todayIso(), -1)),
@@ -92,6 +93,7 @@ export function useSchool(familyId: string | undefined) {
     setData({
       tests: events.filter((e) => e.category === 'test'),
       performances: events.filter((e) => e.category === 'performance'),
+      other: events.filter((e) => e.category === 'school'),
       attendance: (at.data ?? []) as Attendance[],
       activities: (ac.data ?? []) as RecurringActivity[],
       drivers: (dr.data ?? []) as ActivityDriver[],

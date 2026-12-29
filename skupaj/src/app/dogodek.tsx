@@ -9,16 +9,16 @@ import type { EventRow } from '@/lib/types';
 const CATS: { id: EventRow['category']; label: string }[] = [
   { id: 'handover', label: 'Predaja' },
   { id: 'health', label: 'Zdravje' },
-  { id: 'school', label: 'Šola, vrtec' },
-  { id: 'test', label: 'Test, preverjanje' },
+  { id: 'test', label: 'Ocenjevanje' },
   { id: 'performance', label: 'Nastop, tekma' },
   { id: 'activity', label: 'Krožek' },
+  { id: 'school', label: 'Drugo za šolo, vrtec' },
   { id: 'other', label: 'Drugo' },
 ];
 
 export default function Dogodek() {
   const params = useLocalSearchParams<{ day?: string; kind?: string }>();
-  const initialKind = (['test', 'performance'].includes(params.kind ?? '') ? params.kind : 'other') as EventRow['category'];
+  const initialKind = (['test', 'performance', 'school'].includes(params.kind ?? '') ? params.kind : 'other') as EventRow['category'];
   const { family, userId, otherParent, children, memberName, canWrite } = useApp();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<EventRow['category']>(initialKind);
@@ -37,7 +37,7 @@ export default function Dogodek() {
     setError('');
     if (!family) return;
     const isTest = category === 'test';
-    const finalTitle = title.trim() || (isTest && subject.trim() ? `Test: ${subject.trim()}` : '');
+    const finalTitle = title.trim() || (isTest && subject.trim() ? `Ocenjevanje: ${subject.trim()}` : '');
     if (!finalTitle) return setError(isTest ? 'Vpišite predmet, na primer matematika.' : 'Vpišite naslov dogodka.');
     const iso = parseUserDate(date);
     if (!iso) return setError('Datum vpišite kot 9. 12. 2026.');
@@ -83,21 +83,21 @@ export default function Dogodek() {
       {category === 'test' ? (
         <>
           <Field label="Predmet" value={subject} onChangeText={setSubject} placeholder="npr. matematika" />
-          <Field label="Kaj bo na testu (neobvezno)" value={title} onChangeText={setTitle} placeholder="npr. Test: ulomki" />
+          <Field label="Kaj bo zajeto (neobvezno)" value={title} onChangeText={setTitle} placeholder="npr. ulomki, pisno" />
           <P small>Koliko dni prej naj se začne priprava?</P>
           <Row>
             {[0, 1, 2, 3, 5, 7].map((n) => (
               <Chip key={n} label={n === 0 ? 'brez' : n === 1 ? '1 dan' : n === 2 ? '2 dni' : `${n} dni`} selected={prepDays === n} onPress={() => setPrepDays(n)} />
             ))}
           </Row>
-          <P small muted>Staršu, pri katerem je otrok na prvi dan priprave, pošljemo opomnik. Večer pred testom še enega.</P>
+          <P small muted>Staršu, pri katerem je otrok na prvi dan priprave, pošljemo opomnik. Večer pred ocenjevanjem še enega.</P>
         </>
       ) : (
         <Field
           label="Naslov"
           value={title}
           onChangeText={setTitle}
-          placeholder={category === 'performance' ? 'npr. Božični nastop, tekma' : 'npr. Pediater, Tim'}
+          placeholder={category === 'performance' ? 'npr. Božični nastop, tekma' : category === 'school' ? 'npr. Roditeljski sestanek, ekskurzija, plačilo' : 'npr. Pediater, Tim'}
         />
       )}
       <Field label="Datum" value={date} onChangeText={setDate} hint="Na primer 9. 12. 2026" />

@@ -25,7 +25,7 @@ export default function Vec() {
       <P muted small>Prijavljeni kot {session?.user.email}</P>
       <Card>
         <H2>Nastavitve</H2>
-        <LinkRow title="Šola in dejavnosti" detail="Testi s pripravo, nastopi, treningi in prevoz" href="/sola" />
+        <LinkRow title="Šola in dejavnosti" detail="Ocenjevanja s pripravo, nastopi, treningi, prevoz in drugo" href="/sola" />
         <LinkRow title="Družina in povabila" detail="Člani, povabilo drugega starša, babice ali strokovnjaka" href="/druzina" />
         <LinkRow title="Obvestila in AI pomoč" detail="Tihi čas, sporočila enkrat na dan, AI pomoč" href="/nastavitve" />
         <LinkRow title="Politika zasebnosti" detail="Kateri podatki, kje se hranijo, vaše pravice" href="/zasebnost" />

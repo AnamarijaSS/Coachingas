@@ -33,6 +33,7 @@ export default function Sola() {
   const upcomingTests = school.tests.filter((e) => toIso(new Date(e.starts_at)) >= today);
   const pastTests = school.tests.filter((e) => toIso(new Date(e.starts_at)) < today).reverse();
   const performances = school.performances.filter((e) => toIso(new Date(e.starts_at)) >= today);
+  const other = school.other.filter((e) => toIso(new Date(e.starts_at)) >= today);
 
   const week: { day: string; a: RecurringActivity }[] = [];
   for (let i = 0; i < 7; i++) {
@@ -81,21 +82,24 @@ export default function Sola() {
     <Screen>
       <Eyebrow>Šola in dejavnosti</Eyebrow>
       <H1>Kaj prihaja</H1>
-      <P muted small>Testi, nastopi in treningi na enem mestu. Oba vidita, kdo pomaga pri učenju in kdo pelje.</P>
+      <P muted small>Ocenjevanja, nastopi, treningi in vse drugo za šolo na enem mestu. Oba vidita, kdo pomaga pri učenju in kdo pelje.</P>
       <AccessBanner />
       <ErrorText>{error}</ErrorText>
 
       {canWrite && (
         <Row>
-          <Button flex title="Test" onPress={() => router.push({ pathname: '/dogodek', params: { kind: 'test' } })} />
+          <Button flex title="Ocenjevanje" onPress={() => router.push({ pathname: '/dogodek', params: { kind: 'test' } })} />
           <Button flex variant="secondary" title="Nastop" onPress={() => router.push({ pathname: '/dogodek', params: { kind: 'performance' } })} />
           <Button flex variant="secondary" title="Trening" onPress={() => router.push('/trening')} />
         </Row>
       )}
+      {canWrite && (
+        <Button variant="link" title="Drugo za šolo: sestanek, ekskurzija, plačilo …" onPress={() => router.push({ pathname: '/dogodek', params: { kind: 'school' } })} />
+      )}
 
-      <H2>Testi in preverjanja</H2>
+      <H2>Ocenjevanja</H2>
       {upcomingTests.length === 0 && (
-        <P muted small>Ni vpisanih testov. Ko otrok pove za test, ga vpišite. Priprava se pokaže staršu, pri katerem je otrok v dneh pred testom.</P>
+        <P muted small>Ni vpisanih ocenjevanj. Ko otrok pove zanj, ga vpišite. Priprava se pokaže staršu, pri katerem je otrok v dneh pred ocenjevanjem.</P>
       )}
       {upcomingTests.map((e) => {
         const day = toIso(new Date(e.starts_at));
@@ -109,9 +113,9 @@ export default function Sola() {
                 <Text style={{ fontSize: 13, color: colors.accentDark, fontWeight: '600' }}>
                   {day === today ? 'Danes' : day === addDays(today, 1) ? 'Jutri' : formatDay(day)} · {formatTime(e.starts_at)}
                 </Text>
-                <H2>{e.subject ? `Test iz predmeta ${e.subject}` : e.title}</H2>
+                <H2>{e.subject ? `Ocenjevanje: ${e.subject}` : e.title}</H2>
                 <P small muted>
-                  {[childName(e.child_id), e.subject && e.title !== `Test: ${e.subject}` ? e.title : ''].filter(Boolean).join(' · ')}
+                  {[childName(e.child_id), e.subject && e.title !== `Ocenjevanje: ${e.subject}` ? e.title : ''].filter(Boolean).join(' · ')}
                 </P>
               </View>
               {prepToday && <Badge label="Danes vaja pri vas" tone="warn" />}
@@ -132,7 +136,7 @@ export default function Sola() {
       {pastTests.map((e) => (
         <Card key={e.id}>
           <P>
-            {formatDay(toIso(new Date(e.starts_at)))} · {e.subject ? `Test iz predmeta ${e.subject}` : e.title} · {childName(e.child_id)}
+            {formatDay(toIso(new Date(e.starts_at)))} · {e.subject ? `Ocenjevanje: ${e.subject}` : e.title} · {childName(e.child_id)}
           </P>
           {e.result ? (
             <P small>Rezultat: {e.result}</P>
@@ -149,6 +153,18 @@ export default function Sola() {
           ) : (
             <P small muted>Rezultat še ni vpisan.</P>
           )}
+        </Card>
+      ))}
+
+      {other.length > 0 && <H2>Drugo za šolo</H2>}
+      {other.map((e) => (
+        <Card key={e.id}>
+          <Text style={{ fontSize: 13, color: colors.accentDark, fontWeight: '600' }}>
+            {formatDay(toIso(new Date(e.starts_at)))} · {formatTime(e.starts_at)}
+          </Text>
+          <H2>{e.title}</H2>
+          <P small muted>{[childName(e.child_id), e.location, e.responsible_id ? `poskrbi ${who(e.responsible_id)}` : 'poskrbita oba'].filter(Boolean).join(' · ')}</P>
+          {e.notes ? <P small>{e.notes}</P> : null}
         </Card>
       ))}
 
