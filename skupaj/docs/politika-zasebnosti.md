@@ -7,7 +7,7 @@ da aplikacija novo različico ponudi v sprejem.
 
 ## 1. Kdo upravlja vaše podatke
 
-Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Dol 160, 2223 Jurovski Dol, Slovenija, matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na anamarija.sabler@gmail.com.
+Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Dol 160, 2223 Jurovski Dol, Slovenija, matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na info@anamarijaskof.com.
 
 ## 2. Katere podatke obdelujemo
 
@@ -54,7 +54,7 @@ Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Do
 
 - Podatki se hranijo v EU. V ZDA se prenesejo besedila za AI pomoč (Anthropic), podatki za dostavo obvestil (Expo, Apple, Google) in v omejenem obsegu podatki za plačila (Stripe) ter tehnična podpora ponudnikov.
 - Prenos temelji na standardnih pogodbenih klavzulah Evropske komisije ali na okviru EU-ZDA za zasebnost podatkov, kadar je ponudnik vanj vključen. Za AI pomoč so podlaga standardne pogodbene klavzule v pogodbi o obdelavi s ponudnikom Anthropic.
-- Kopijo zaščitnih ukrepov dobite na zahtevo na anamarija.sabler@gmail.com.
+- Kopijo zaščitnih ukrepov dobite na zahtevo na info@anamarijaskof.com.
 
 ## 7. Kdo vidi vaše podatke v aplikaciji
 
@@ -75,7 +75,7 @@ Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Do
 - Pravica do dostopa, popravka, izbrisa, omejitve obdelave, prenosljivosti in ugovora. Sporočila lahko kadar koli izvozite v PDF.
 - Privolitev za AI pomoč ali za podatke o zdravju lahko kadar koli prekličete. Preklic ne vpliva na obdelavo pred njim.
 - Izbrisa sporočil ne moremo izvesti, ker bi s tem posegli v zapis drugega starša. Kadar zahteva izbrisa velja tudi zanje, se odločimo za vsak primer posebej.
-- Na zahtevo odgovorimo v enem mesecu. Pišite na anamarija.sabler@gmail.com.
+- Na zahtevo odgovorimo v enem mesecu. Pišite na info@anamarijaskof.com.
 - Pritožbo lahko vložite pri Informacijskem pooblaščencu, Dunajska cesta 22, 1000 Ljubljana, gp.ip@ip-rs.si, www.ip-rs.si.
 
 ## 10. Otroci
