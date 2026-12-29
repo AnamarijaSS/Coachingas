@@ -46,9 +46,8 @@ Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Do
 - Stripe Payments Europe Ltd. (Irska): plačila in računi.
 - Anthropic PBC (ZDA): AI pomoč, samo če ste jo vklopili.
 - 650 Industries Inc. (Expo, ZDA) ter Apple in Google: dostava obvestil na telefon. Obvestila ne vsebujejo besedila sporočil.
-- [PONUDNIK E-POŠTE]: e-pošta za potrditev računa in novo geslo.
+- Sendinblue SAS (Brevo, Francija): e-pošta za potrditev računa in novo geslo.
 - Vercel Inc. (ZDA): objava spletne različice aplikacije.
-- Sendinblue SAS (Brevo, Francija): pošiljanje e-pošte za potrditev računa in ponastavitev gesla.
 - Z vsemi imamo pogodbo o obdelavi osebnih podatkov. Smejo jih obdelovati samo po naših navodilih.
 
 ## 6. Prenos podatkov izven EU
