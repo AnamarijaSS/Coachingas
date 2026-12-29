@@ -43,8 +43,9 @@ const SPECS: Record<Task, Spec> = {
       "- Remove insults, sarcasm, blame, generalisations such as vedno or nikoli, judgements about the other parent and old grievances.",
       "- Keep the focus on the children and the next concrete step. Two to six short sentences.",
       "- If a message from the other parent is given as context, answer only what it actually asks; do not answer accusations.",
+      "- If the other parent's message asks for a decision (yes or no, a swap, a date, money) and the draft does not clearly accept or decline, never write an answer that could be read as acceptance or refusal, such as Ok, V redu, Prav or Ne. Leave besedilo empty and in opomba ask the author to state their decision clearly first.",
       "- If the draft holds nothing but attack, write a short neutral message that states only what is needed, or leave besedilo empty and explain in opomba.",
-      "opomba: one short Slovenian sentence (max 140 characters) saying what you changed and why, addressed to the author.",
+      "opomba: one short Slovenian sentence (max 140 characters) saying what you changed and why, addressed to the author. In opomba always use vikanje (vi, vaš, odločite se), whatever form the draft uses.",
       NOTE,
     ].join("\n"),
     schema: {
