@@ -362,3 +362,16 @@ select pg_temp.ok(public.end_partner_cover(pg_temp.uid('mama@test.si')) = 1, 'ob
 select pg_temp.ok(not public.has_access(pg_temp.uid('oce@test.si')), 'po koncu kritja drugi starš bere, ne piše');
 select public.grant_comp('oce@test.si', null, 'test', 'standard');
 select pg_temp.ok(not public.sync_partner(pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'), 'active', 'premium', now() + interval '1 year'), 'brezplačnega računa kritje ne prepiše');
+
+-- ---------------------------------------------------------------------------
+-- Urnik velja od svojega začetka: prejšnji dnevi ostanejo po prejšnjem urniku
+-- ---------------------------------------------------------------------------
+delete from public.custody_overrides where family_id = :'fam';
+delete from public.custody_schedules where family_id = :'fam';
+insert into public.custody_schedules (family_id, pattern, start_date, cycle, created_by, created_at)
+  values (:'fam', 'week', date '2030-01-07', array[pg_temp.uid('mama@test.si')]::uuid[], pg_temp.uid('mama@test.si'), now() - interval '1 day');
+insert into public.custody_schedules (family_id, pattern, start_date, cycle, created_by, created_at)
+  values (:'fam', 'visits', date '2030-02-04', array[pg_temp.uid('oce@test.si')]::uuid[], pg_temp.uid('mama@test.si'), now());
+select pg_temp.ok(public.parent_on(:'fam', date '2030-01-01') is null, 'pred prvim urnikom ni urnika');
+select pg_temp.ok(public.parent_on(:'fam', date '2030-01-20') = pg_temp.uid('mama@test.si'), 'pred začetkom novega urnika velja prejšnji urnik');
+select pg_temp.ok(public.parent_on(:'fam', date '2030-02-10') = pg_temp.uid('oce@test.si'), 'od začetka novega urnika velja novi urnik');

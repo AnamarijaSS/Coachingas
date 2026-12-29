@@ -31,10 +31,27 @@ export function buildCycle(pattern: PatternId, a: string, b: string): string[] {
   }
 }
 
+export type Schedules = Schedule | Schedule[] | null | undefined;
+
+/**
+ * Urnik, ki velja na dani dan: zadnji ustvarjeni, ki se je začel najkasneje ta dan.
+ * Prejšnji dnevi tako ostanejo po prejšnjem urniku, dnevi pred prvim urnikom pa brez urnika.
+ */
+export function scheduleFor(day: string, schedules: Schedules): Schedule | null {
+  const list = !schedules ? [] : Array.isArray(schedules) ? schedules : [schedules];
+  let best: Schedule | null = null;
+  for (const s of list) {
+    if (s.start_date > day) continue;
+    if (!best || s.created_at > best.created_at) best = s;
+  }
+  return best;
+}
+
 /** Pri katerem staršu so otroci na dani dan (ali null, če urnika ni). */
-export function parentOn(day: string, schedule: Schedule | null, overrides: Map<string, Override>): string | null {
+export function parentOn(day: string, schedules: Schedules, overrides: Map<string, Override>): string | null {
   const o = overrides.get(day);
   if (o) return o.parent_id;
+  const schedule = scheduleFor(day, schedules);
   if (!schedule || schedule.cycle.length === 0) return null;
   const offset = daysBetween(schedule.start_date, day);
   const len = schedule.cycle.length;
@@ -44,7 +61,8 @@ export function parentOn(day: string, schedule: Schedule | null, overrides: Map<
 export const hasVisits = (pattern: string) => pattern === 'visits' || pattern === 'visits-weekends';
 
 /** Obiski na dani dan. Kadar je dan spremenjen z zamenjavo, obiska ni, ker dan določa zamenjava. */
-export function visitsOn(day: string, schedule: Schedule | null, overrides: Map<string, Override>): Visit[] {
+export function visitsOn(day: string, schedules: Schedules, overrides: Map<string, Override>): Visit[] {
+  const schedule = scheduleFor(day, schedules);
   if (!schedule?.visits?.length || overrides.has(day)) return [];
   const wd = weekdayIndex(day) + 1;
   const home = parentOn(day, schedule, overrides);

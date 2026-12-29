@@ -227,7 +227,7 @@ Znesek, ki se dejansko zaračuna, spremenite v Stripu (nova cena in nov ID v `ST
 
 ```bash
 npm run typecheck   # TypeScript
-npm run test:db     # 117 testov pravil dostopa, nespremenljivosti, obvestil, AI porabe, soglasij, paketov in načina Manj stika (potreben Docker)
+npm run test:db     # 120 testov pravil dostopa, nespremenljivosti, obvestil, AI porabe, soglasij, paketov in načina Manj stika (potreben Docker)
 ```
 
 ## Kaj še manjka pred javnim zagonom

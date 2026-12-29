@@ -17,6 +17,7 @@ type Handover = { day: string; to: string } | null;
 export default function Pregled() {
   const { family, userId, myRole, canWrite, memberName, children, otherParent, aiConsented } = useApp();
   const [schedule, setSchedule] = useState<Schedule | null | undefined>(undefined);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -39,7 +40,7 @@ export default function Pregled() {
     tomorrowEnd.setHours(0, 0, 0, 0);
     tomorrowEnd.setDate(tomorrowEnd.getDate() + 2);
     const [s, o, w, e, n, t] = await Promise.all([
-      supabase.from('custody_schedules').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(1),
+      supabase.from('custody_schedules').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(100),
       supabase.from('custody_overrides').select('*').eq('family_id', family.id).gte('day', from).lte('day', to),
       supabase.from('swap_requests').select('*').eq('family_id', family.id).eq('status', 'pending'),
       supabase
@@ -55,6 +56,7 @@ export default function Pregled() {
     const err = s.error || o.error || w.error || e.error || n.error;
     if (err) setError(errorText(err));
     setSchedule((s.data?.[0] as Schedule) ?? null);
+    setSchedules((s.data ?? []) as Schedule[]);
     setOverrides(new Map(((o.data ?? []) as Override[]).map((x) => [x.day, x])));
     setSwaps((w.data ?? []) as SwapRequest[]);
     setEvents((e.data ?? []) as EventRow[]);
@@ -88,13 +90,13 @@ export default function Pregled() {
     }, [load]),
   );
 
-  const who = schedule === undefined ? undefined : parentOn(today, schedule ?? null, overrides);
+  const who = schedule === undefined ? undefined : parentOn(today, schedules, overrides);
   let handover: Handover = null;
   if (schedule) {
     for (let i = 1; i <= 21; i++) {
       const d = addDays(today, i);
-      const p = parentOn(d, schedule, overrides);
-      if (p && p !== parentOn(addDays(d, -1), schedule, overrides)) {
+      const p = parentOn(d, schedules, overrides);
+      if (p && p !== parentOn(addDays(d, -1), schedules, overrides)) {
         handover = { day: d, to: p };
         break;
       }
@@ -134,7 +136,7 @@ export default function Pregled() {
                 : `Otroci so danes pri: ${memberName(who)}.`}
         </P>
         {schedule
-          ? visitsOn(today, schedule, overrides).map((v, i) => (
+          ? visitsOn(today, schedules, overrides).map((v, i) => (
               <P key={`v${i}`} small>
                 Danes obisk {visitTime(v)}: {v.parent === userId ? 'otroci pridejo k vam' : `otroci so pri: ${memberName(v.parent)}`}.
               </P>

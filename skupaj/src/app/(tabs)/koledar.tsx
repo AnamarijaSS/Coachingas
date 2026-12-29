@@ -18,6 +18,7 @@ export default function Koledar() {
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
   const [schedule, setSchedule] = useState<Schedule | null>(null);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
@@ -36,7 +37,7 @@ export default function Koledar() {
     const end = new Date(start);
     end.setDate(end.getDate() + 15);
     const [s, o, w, e, u] = await Promise.all([
-      supabase.from('custody_schedules').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(1),
+      supabase.from('custody_schedules').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(100),
       supabase.from('custody_overrides').select('*').eq('family_id', family.id).gte('day', from).lte('day', to),
       supabase.from('swap_requests').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(20),
       supabase
@@ -57,6 +58,7 @@ export default function Koledar() {
     const err = s.error || o.error || w.error || e.error || u.error;
     if (err) setError(errorText(err));
     setSchedule((s.data?.[0] as Schedule) ?? null);
+    setSchedules((s.data ?? []) as Schedule[]);
     setOverrides(new Map(((o.data ?? []) as Override[]).map((x) => [x.day, x])));
     setSwaps((w.data ?? []) as SwapRequest[]);
     setEvents((e.data ?? []) as EventRow[]);
@@ -92,8 +94,8 @@ export default function Koledar() {
   const today = todayIso();
   const pending = swaps.filter((s) => s.status === 'pending');
   const recent = swaps.filter((s) => s.status !== 'pending').slice(0, 3);
-  const selectedParent = parentOn(selected, schedule, overrides);
-  const selectedVisits = visitsOn(selected, schedule, overrides);
+  const selectedParent = parentOn(selected, schedules, overrides);
+  const selectedVisits = visitsOn(selected, schedules, overrides);
   const selectedEvents = events.filter((e) => toIso(new Date(e.starts_at)) === selected);
   const initial = (id: string | null) => (id ? (memberName(id) === 'Jaz' ? 'J' : memberName(id).charAt(0).toUpperCase()) : '');
 
@@ -134,12 +136,12 @@ export default function Koledar() {
         ))}
         {cells.map((day, i) => {
           if (!day) return <View key={`e${i}`} style={{ width: `${100 / 7}%`, height: 50 }} />;
-          const who = parentOn(day, schedule, overrides);
+          const who = parentOn(day, schedules, overrides);
           const mine = who === userId;
           const holiday = holidayName(day);
           const isPendingDay = pending.some((s) => s.days.includes(day) || s.return_days.includes(day));
           const hasEvent = events.some((e) => toIso(new Date(e.starts_at)) === day);
-          const dayVisits = visitsOn(day, schedule, overrides);
+          const dayVisits = visitsOn(day, schedules, overrides);
           return (
             <View key={day} style={{ width: `${100 / 7}%`, padding: 2 }}>
               <Pressable
