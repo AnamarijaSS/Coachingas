@@ -17,8 +17,14 @@ const ROLE_INFO: Record<Role, string> = {
 };
 
 export default function Druzina() {
-  const { family, members, userId, myRole, canWrite, refresh, memberName } = useApp();
-  const mine = members.find((m) => m.user_id === userId)?.label ?? '';
+  const { family, members, userId, myRole, canWrite, refresh } = useApp();
+  const me = members.find((m) => m.user_id === userId);
+  const mine = me?.label ?? '';
+  // Ime pošiljatelja v povabilu: Maja (mama). Drugemu staršu zadošča ime.
+  const senderName = (r: Role) => {
+    const name = me?.profile?.display_name?.trim() || mine.trim();
+    return r !== 'parent' && name && mine.trim() && name !== mine.trim() ? `${name} (${mine.trim().toLowerCase()})` : name;
+  };
   const otherParentLabel = mine.trim().toLowerCase() === 'oče' ? 'Mama' : 'Oče';
   const defaultLabel = (r: Role) => (r === 'parent' ? otherParentLabel : r === 'caregiver' ? 'Babica' : 'Mediator');
 
@@ -71,7 +77,7 @@ export default function Druzina() {
 
   async function share(inv: Invitation) {
     setInfo('');
-    const message = inviteMessage(memberName(userId), inv.role, inv.code);
+    const message = inviteMessage(senderName(inv.role), inv.role, inv.code);
     // Na računalniku brskalnik pogosto nima okna za deljenje, zato besedilo kopiramo.
     if (Platform.OS === 'web' && !(typeof navigator !== 'undefined' && 'share' in navigator)) {
       return copy(message, 'Povabilo je kopirano. Prilepite ga v SMS, WhatsApp ali e-pošto.');
