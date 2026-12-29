@@ -7,12 +7,12 @@ import { LockIcon } from '@/components/icons';
 import { Button, Chip, ErrorText, Eyebrow, H1, Notice, P, Row, styles as ui } from '@/components/ui';
 import { AI_LABEL, bistvo as fetchBistvo, predlagaj, type Bistvo, type Predlog } from '@/lib/ai';
 import { useApp } from '@/lib/app-state';
-import { formatDateTime } from '@/lib/dates';
+import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
 import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
-import { colors } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 import { checkTone } from '@/lib/tone';
-import { TOPICS } from '@/lib/topics';
+import { TOPICS, topicLabel } from '@/lib/topics';
 import type { Message, MessageRead, Topic } from '@/lib/types';
 
 
@@ -137,7 +137,7 @@ export default function Sporocila() {
             </View>
             <Button variant="link" title="Izvoz" onPress={() => router.push('/izvoz')} />
           </Row>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 40 }}>
             {TOPICS.map((t) => (
               <Chip key={t.id} label={t.label} selected={topic === t.id} onPress={() => setTopic(t.id)} />
             ))}
@@ -152,24 +152,49 @@ export default function Sporocila() {
           contentContainerStyle={{ padding: 20, gap: 10, width: '100%', maxWidth: 720, alignSelf: 'center' }}
           onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', backgroundColor: colors.bgAlt, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', backgroundColor: colors.bgAlt, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
             <LockIcon color={colors.muted} />
-            <Text style={{ fontSize: 12, color: colors.muted }}>Sporočil ni mogoče urejati ali brisati</Text>
+            <Text style={{ fontSize: 12, color: colors.muted }}>Poslana sporočila ostanejo taka, kot so. Tako sta zaščitena oba.</Text>
           </View>
-          {shown.length === 0 && <P muted small>Tu še ni sporočil.</P>}
-          {shown.map((m) => {
+          {shown.length === 0 && (
+            <View style={{ alignItems: 'center', paddingVertical: 32, gap: 6 }}>
+              <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink }}>{topic === 'all' ? 'Tukaj bo vajin pogovor' : 'Na to temo še ni sporočil'}</Text>
+              <P small muted>Pišite o otrocih, kratko in jasno. Drugi starš dobi obvestilo.</P>
+            </View>
+          )}
+          {shown.map((m, i) => {
             const mine = m.sender_id === userId;
             const read = reads.find((r) => r.message_id === m.id && r.user_id !== m.sender_id);
+            const day = toIso(new Date(m.created_at));
+            const newDay = i === 0 || toIso(new Date(shown[i - 1].created_at)) !== day;
             return (
-              <View key={m.id} style={{ maxWidth: '82%', alignSelf: mine ? 'flex-end' : 'flex-start', alignItems: mine ? 'flex-end' : 'flex-start' }}>
-                <View style={{ backgroundColor: mine ? colors.accentSoft : colors.other, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 }}>
-                  <Text style={{ fontSize: 15, lineHeight: 21, color: mine ? colors.ink : colors.otherInk }} selectable>
+              <View key={m.id} style={{ gap: 10 }}>
+                {newDay && (
+                  <Text style={{ alignSelf: 'center', fontSize: 12, fontWeight: '600', color: colors.muted, marginTop: 6 }}>
+                    {day === todayIso() ? 'Danes' : day === addDays(todayIso(), -1) ? 'Včeraj' : formatDay(day)}
+                  </Text>
+                )}
+              <View style={{ maxWidth: '82%', alignSelf: mine ? 'flex-end' : 'flex-start', alignItems: mine ? 'flex-end' : 'flex-start' }}>
+                <View
+                  style={{
+                    backgroundColor: mine ? colors.accentSoft : colors.surface,
+                    borderWidth: mine ? 0 : 1,
+                    borderColor: colors.border,
+                    borderRadius: 18,
+                    borderBottomRightRadius: mine ? 6 : 18,
+                    borderBottomLeftRadius: mine ? 18 : 6,
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                  }}
+                >
+                  <Text style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} selectable>
                     {m.body}
                   </Text>
                 </View>
-                <Text style={{ fontSize: 11, color: colors.faint, marginTop: 3 }}>
-                  {mine ? 'Jaz' : memberName(m.sender_id)} · {formatDateTime(m.created_at)}
-                  {mine && showReads ? (read ? (read.read_at ? ` · prebrano ${formatDateTime(read.read_at)}` : ' · prebrano') : ' · še ni prebrano') : ''}
+                <Text style={{ fontSize: 11, color: colors.faint, marginTop: 4 }}>
+                  {mine ? 'Vi' : memberName(m.sender_id)} · {formatTime(m.created_at)}
+                  {topic === 'all' && m.topic !== 'general' ? ` · ${topicLabel(m.topic)}` : ''}
+                  {mine && showReads ? (read ? (read.read_at ? ` · prebrano ${formatDateTime(read.read_at)}` : ' · prebrano') : ' · dostavljeno') : ''}
                 </Text>
                 {!mine && canWrite && (
                   <Row style={{ gap: 2 }}>
@@ -179,6 +204,7 @@ export default function Sporocila() {
                 )}
                 <InsightCard value={insights[m.id]} onReply={canWrite ? () => setReplyTo(m) : undefined} />
               </View>
+              </View>
             );
           })}
         </ScrollView>
@@ -186,15 +212,15 @@ export default function Sporocila() {
         {warning && (
           <View style={{ paddingHorizontal: 12, paddingBottom: 8, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
             <Notice>
-              <Text style={{ fontWeight: '600', color: colors.warnInk }}>Sporočilo lahko zveni obtožujoče</Text>
+              <Text style={{ fontWeight: '600', color: colors.warnInk }}>To bo morda zvenelo ostreje, kot želite</Text>
               {warning.map((w) => (
                 <P key={w} small>{w}</P>
               ))}
-              <P small muted>Poskusite opisati, kaj se je zgodilo, in predlagati rešitev. Sporočilo bo trajno shranjeno.</P>
+              <P small muted>Pomaga, če opišete, kaj se je zgodilo, in predlagate rešitev. Poslanega sporočila ni mogoče spremeniti.</P>
               <Row>
                 {aiAvailable && <Button flex title="Predlagaj mirnejše" onPress={suggest} loading={aiBusy} />}
-                <Button flex variant={aiAvailable ? 'secondary' : 'primary'} title="Uredim sam(a)" onPress={() => setWarning(null)} />
-                <Button flex variant="secondary" title="Pošlji vseeno" onPress={() => send(draft, true)} />
+                <Button flex variant={aiAvailable ? 'secondary' : 'primary'} title="Popravim besedilo" onPress={() => setWarning(null)} />
+                <Button flex variant="secondary" title="Vseeno pošlji" onPress={() => send(draft, true)} />
               </Row>
             </Notice>
           </View>
@@ -203,7 +229,7 @@ export default function Sporocila() {
         {suggestion && (
           <View style={{ paddingHorizontal: 12, paddingBottom: 8, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
             <Notice tone="ok">
-              <Text style={{ fontWeight: '600', color: colors.okInk }}>Mirnejša različica</Text>
+              <Text style={{ fontWeight: '600', color: colors.okInk }}>Predlog mirnejše različice</Text>
               {suggestion.besedilo ? (
                 <Text style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} selectable>
                   {suggestion.besedilo}
@@ -239,15 +265,13 @@ export default function Sporocila() {
         )}
 
         {canWrite && needsTopic && (
-          <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
-            <Notice>
-              <P small>V tej družini ima vsako sporočilo temo, ki zadeva otroke. Zgoraj izberite temo, nato pišite.</P>
-            </Notice>
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+            <P small muted>Zgoraj izberite temo, da bo pogovor kasneje lažje najti.</P>
           </View>
         )}
         {canWrite && lowContact && (
           <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
-            <P small muted>Način Manj stika je vklopljen. Spremenite ga v Nastavitvah.</P>
+            <P small muted>Vklopljen je način Manj stika. Spremenite ga lahko v Nastavitvah.</P>
           </View>
         )}
         {canWrite && (
@@ -260,13 +284,13 @@ export default function Sporocila() {
                 if (warning) setWarning(null);
                 if (suggestion) setSuggestion(null);
               }}
-              placeholder={needsTopic ? 'Najprej izberite temo' : topic === 'all' ? 'Sporočilo (tema: splošno)' : 'Sporočilo'}
+              placeholder={needsTopic ? 'Najprej zgoraj izberite temo' : topic === 'all' ? 'Napišite sporočilo …' : `Sporočilo o temi ${topicLabel(topic).toLowerCase()} …`}
               placeholderTextColor={colors.faint}
               multiline
-              style={[ui.input, { flex: 1, minHeight: 46, maxHeight: 140, paddingTop: 12 }]}
+              style={[ui.input, { flex: 1, minHeight: 48, maxHeight: 140, paddingTop: 13, borderRadius: 24, paddingHorizontal: 18 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
             />
             {aiAvailable && <Button variant="secondary" title="Mirneje" onPress={suggest} loading={aiBusy} disabled={!draft.trim()} />}
-            <Button variant="dark" title="Pošlji" onPress={() => send(draft)} loading={busy} disabled={!draft.trim() || needsTopic} />
+            <Button title="Pošlji" onPress={() => send(draft)} loading={busy} disabled={!draft.trim() || needsTopic} />
           </View>
         )}
       </KeyboardAvoidingView>
@@ -283,10 +307,10 @@ function InsightCard({ value, onReply }: { value: Bistvo | 'nalaga' | { napaka: 
       accessibilityLabel="Bistvo sporočila"
       style={{ marginTop: 6, borderLeftWidth: 3, borderLeftColor: colors.otherBorder, paddingLeft: 10, gap: 3, maxWidth: '100%' }}
     >
-      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>Bistvo (AI povzetek, izvirnik ostane zgoraj)</Text>
+      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>Bistvo · povzetek AI, izvirnik je zgoraj</Text>
       <Text style={{ fontSize: 14, color: colors.ink }}>{value.bistvo}</Text>
       {value.vprasanja.length > 0 && (
-        <Text style={{ fontSize: 13, color: colors.ink }}>Pričakuje odgovor na: {value.vprasanja.join(' · ')}</Text>
+        <Text style={{ fontSize: 13, color: colors.ink }}>Čaka na vaš odgovor: {value.vprasanja.join(' · ')}</Text>
       )}
       {value.roki.length > 0 && <Text style={{ fontSize: 13, color: colors.ink }}>Roki: {value.roki.join(', ')}</Text>}
       {!value.odgovor_potreben && <Text style={{ fontSize: 12, color: colors.muted }}>Odgovor ni potreben.</Text>}

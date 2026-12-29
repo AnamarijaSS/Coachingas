@@ -2,8 +2,8 @@ import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image } from 'react-native';
-import { Button, Chip, ErrorText, Field, Notice, P, Row, Screen } from '@/components/ui';
+import { Image, Text } from 'react-native';
+import { Button, Chip, ErrorText, Field, Notice, P, Row, Screen, styles as ui } from '@/components/ui';
 import { preberiRacun } from '@/lib/ai';
 import { useApp } from '@/lib/app-state';
 import { formatUserDate, parseUserDate, todayIso } from '@/lib/dates';
@@ -100,36 +100,36 @@ export default function Strosek() {
     }
   }
 
-  if (!canWrite) return <Screen><P>Strošek lahko vnese starš z aktivno naročnino.</P></Screen>;
+  if (!canWrite) return <Screen><P>Strošek lahko vnese starš z aktivno naročnino. Vse vnesene stroške še naprej vidite.</P></Screen>;
 
   return (
     <Screen>
-      <P muted>Strošek dobi status »čaka na potrditev«. Ko ga drugi starš potrdi, se upošteva v stanju.</P>
-      {aiAvailable && <P small muted>Namig: najprej fotografirajte račun, opis, znesek in datum se izpolnijo sami.</P>}
+      <P muted>Drugi starš dobi obvestilo in strošek potrdi. Šele potem se upošteva v stanju med vama.</P>
+      {aiAvailable && <P small muted>Namig: najprej fotografirajte račun. Opis, znesek in datum se izpolnijo sami, preverite jih pred pošiljanjem.</P>}
       <Field label="Opis" value={description} onChangeText={setDescription} placeholder="npr. Zimska bunda, Lana" />
       <Field label="Znesek v €" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="89,90" />
       <Field label="Datum" value={date} onChangeText={setDate} />
-      <P small>Kategorija</P>
+      <Text style={ui.label}>Kategorija</Text>
       <Row>
         {CATEGORIES.map((c) => (
           <Chip key={c.id} label={c.label} selected={category === c.id} onPress={() => setCategory(c.id)} />
         ))}
       </Row>
-      <P small>Otrok</P>
+      <Text style={ui.label}>Za katerega otroka</Text>
       <Row>
-        <Chip label="Vsi" selected={childId === null} onPress={() => setChildId(null)} />
+        <Chip label="Za vse" selected={childId === null} onPress={() => setChildId(null)} />
         {children.map((c) => (
           <Chip key={c.id} label={c.name} selected={childId === c.id} onPress={() => setChildId(c.id)} />
         ))}
       </Row>
-      <P small>Moj delež</P>
+      <Text style={ui.label}>Koliko plačate vi</Text>
       <Row>
         {[50, 60, 40, 100].map((n) => (
           <Chip key={n} label={`${n} %`} selected={share === n} onPress={() => setShare(n)} />
         ))}
       </Row>
       <P small muted>
-        {share === 100 ? 'Strošek krijem sam(a); samo zabeležen.' : `Drugi starš krije ${100 - share} %.`}
+        {share === 100 ? 'Strošek krijete v celoti vi. Zabeležen je samo za pregled.' : `Drugi starš krije ${100 - share} %.`}
       </P>
       <Row>
         <Button flex variant="secondary" title="Fotografiraj račun" onPress={() => pickPhoto(true)} />

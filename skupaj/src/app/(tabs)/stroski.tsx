@@ -3,13 +3,13 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
-import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
+import { Badge, Button, Card, ErrorText, Eyebrow, Field, H1, H2, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { formatDay } from '@/lib/dates';
 import { CATEGORIES, balanceFor, formatEur } from '@/lib/money';
 import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
-import { colors } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 import type { Expense, Settlement } from '@/lib/types';
 
 export default function Stroski() {
@@ -18,6 +18,9 @@ export default function Stroski() {
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!family) return;
@@ -40,7 +43,8 @@ export default function Stroski() {
   async function decide(id: string, approve: boolean) {
     setError('');
     setBusyId(id);
-    const { error: e } = await supabase.rpc('decide_expense', { p_id: id, p_approve: approve, p_reason: approve ? null : 'Zavrnjeno v aplikaciji' });
+    const { error: e } = await supabase.rpc('decide_expense', { p_id: id, p_approve: approve, p_reason: approve ? null : reason.trim() || null });
+    setRejecting(null);
     setBusyId(null);
     if (e) setError(errorText(e));
     load();
@@ -81,24 +85,29 @@ export default function Stroski() {
       <AccessBanner />
       <ErrorText>{error}</ErrorText>
 
-      <View style={{ backgroundColor: colors.ink, borderRadius: 8, padding: 16, gap: 4 }}>
-        <Text style={{ color: '#D8A88C', fontSize: 12, fontWeight: '600', letterSpacing: 1, textTransform: 'uppercase' }}>Stanje</Text>
-        <Text style={{ color: colors.bg, fontSize: 30 }}>{formatEur(Math.abs(balance))}</Text>
-        <Text style={{ color: '#E3DDD1', fontSize: 14 }}>
-          {balance > 0 ? `${otherName} dolguje meni` : balance < 0 ? `Dolgujem: ${otherName}` : 'Poravnano'}
+      <View style={{ backgroundColor: colors.ink, borderRadius: radius.lg, padding: 22, gap: 6 }}>
+        <Text style={{ color: '#E0B497', fontSize: 11, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase' }}>Stanje med vama</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '500', letterSpacing: -0.5 }}>{balance === 0 ? '0,00 €' : formatEur(Math.abs(balance))}</Text>
+        <Text style={{ color: '#EDE7DD', fontSize: 15 }}>
+          {balance > 0 ? `${otherName} vam še vrne ta znesek.` : balance < 0 ? `Ta znesek še vrnete: ${otherName}.` : 'Vse je poravnano.'}
         </Text>
-        <Text style={{ color: '#C2B9A9', fontSize: 12, marginTop: 6 }}>Upoštevani so samo potrjeni stroški in zabeležena plačila.</Text>
+        <Text style={{ color: '#BDB4A6', fontSize: 12, lineHeight: 17, marginTop: 4 }}>Šteti so samo stroški, ki sta jih potrdila oba, in vračila, ki ste jih zabeležili.</Text>
       </View>
 
       {canWrite && (
         <Row>
           <Button flex title="Dodaj strošek" onPress={() => router.push('/strosek')} />
-          {balance < 0 && <Button flex variant="secondary" title={`Plačal(a) sem ${formatEur(-balance)}`} onPress={() => settle(-balance)} />}
+          {balance < 0 && <Button flex variant="secondary" title={`Zabeleži vračilo ${formatEur(-balance)}`} onPress={() => settle(-balance)} />}
         </Row>
       )}
 
       <H2>Zadnji stroški</H2>
-      {expenses.length === 0 && <P muted small>Še ni vnesenih stroškov.</P>}
+      {expenses.length === 0 && (
+        <Card>
+          <P>Še ni stroškov.</P>
+          <P small muted>Ko kdo plača vrtec, krožek ali zdravila, ga vnese tukaj. Drugi starš ga potrdi, stanje se izračuna samo.</P>
+        </Card>
+      )}
       {expenses.map((e) => {
         const status =
           e.status === 'approved'
@@ -106,7 +115,7 @@ export default function Stroski() {
             : e.status === 'rejected'
               ? { label: 'Zavrnjeno', tone: 'err' as const }
               : e.paid_by === userId
-                ? { label: `Čaka na potrditev: ${otherName}`, tone: 'neutral' as const }
+                ? { label: `Čaka, da potrdi: ${otherName}`, tone: 'neutral' as const }
                 : { label: 'Čaka na vašo potrditev', tone: 'warn' as const };
         const child = children.find((c) => c.id === e.child_id)?.name;
         const cat = CATEGORIES.find((c) => c.id === e.category)?.label;
@@ -116,34 +125,62 @@ export default function Stroski() {
               <View style={{ flex: 1 }}>
                 <P>{e.description}</P>
                 <P small muted>
-                  {[child, cat, formatDay(e.expense_date), `plačal(a) ${memberName(e.paid_by)}`, `delež ${e.payer_share_pct} / ${100 - e.payer_share_pct}`]
+                  {[child, cat, formatDay(e.expense_date), e.paid_by === userId ? 'plačali ste vi' : `plačnik: ${memberName(e.paid_by)}`, `razdelitev ${e.payer_share_pct} : ${100 - e.payer_share_pct}`]
                     .filter(Boolean)
                     .join(' · ')}
                 </P>
               </View>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: colors.ink, flexShrink: 0 }}>{formatEur(e.amount_cents)}</Text>
+              <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink, flexShrink: 0 }}>{formatEur(e.amount_cents)}</Text>
             </Row>
             <Row style={{ justifyContent: 'space-between' }}>
               <Badge label={status.label} tone={status.tone} />
-              {e.receipt_path ? <Button variant="link" title="Račun" onPress={() => openReceipt(e.receipt_path!)} /> : null}
+              {e.receipt_path ? <Button variant="link" title="Poglej račun" onPress={() => openReceipt(e.receipt_path!)} /> : null}
             </Row>
-            {e.status === 'pending' && e.paid_by !== userId && canWrite && (
+            {e.status === 'rejected' && e.reject_reason ? <P small muted>Razlog: {e.reject_reason}</P> : null}
+            {e.status === 'pending' && e.paid_by !== userId && canWrite && rejecting !== e.id && (
               <Row>
                 <Button flex title="Potrdi" onPress={() => decide(e.id, true)} loading={busyId === e.id} />
-                <Button flex variant="secondary" title="Zavrni" onPress={() => decide(e.id, false)} />
+                <Button flex variant="secondary" title="Ne strinjam se" onPress={() => { setRejecting(e.id); setReason(''); }} />
               </Row>
             )}
-            {e.status === 'pending' && e.paid_by === userId && <Button variant="link" title="Umakni strošek" onPress={() => remove(e.id)} />}
+            {rejecting === e.id && (
+              <View style={{ gap: 10 }}>
+                <Field
+                  label="Zakaj ne? (neobvezno)"
+                  value={reason}
+                  onChangeText={setReason}
+                  placeholder="npr. nisva se dogovorila vnaprej"
+                  hint="Kratek razlog pomaga, da se lažje dogovorita. Viden je obema."
+                />
+                <Row>
+                  <Button flex title="Pošlji odgovor" onPress={() => decide(e.id, false)} loading={busyId === e.id} />
+                  <Button flex variant="secondary" title="Prekliči" onPress={() => setRejecting(null)} />
+                </Row>
+              </View>
+            )}
+            {e.status === 'pending' && e.paid_by === userId && (
+              confirmRemove === e.id ? (
+                <Row>
+                  <Button flex variant="secondary" title="Da, umakni" onPress={() => remove(e.id)} />
+                  <Button flex variant="link" title="Ne" onPress={() => setConfirmRemove(null)} />
+                </Row>
+              ) : (
+                <Button variant="link" title="Umakni strošek" onPress={() => setConfirmRemove(e.id)} />
+              )
+            )}
           </Card>
         );
       })}
 
-      {settlements.length > 0 && <H2>Plačila</H2>}
+      {settlements.length > 0 && <H2>Vračila</H2>}
       {settlements.map((s) => (
         <Card key={s.id}>
-          <P small>
-            {formatDay(s.created_at.slice(0, 10))} · {memberName(s.from_user)} je plačal(a) {formatEur(s.amount_cents)} · prejemnik {memberName(s.to_user)}
-          </P>
+          <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+            <P small>
+              {formatDay(s.created_at.slice(0, 10))} · {s.from_user === userId ? 'vi' : memberName(s.from_user)} → {s.to_user === userId ? 'vi' : memberName(s.to_user)}
+            </P>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink }}>{formatEur(s.amount_cents)}</Text>
+          </Row>
         </Card>
       ))}
     </Screen>
