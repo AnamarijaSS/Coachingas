@@ -1,4 +1,4 @@
-import type { Expense, Settlement } from './types';
+import type { Expense, ExpenseAgreement, Settlement } from './types';
 
 export function formatEur(cents: number): string {
   const sign = cents < 0 ? '-' : '';
@@ -23,6 +23,13 @@ export function parseEur(input: string): number | null {
  * Upošteva samo potrjene stroške in vračila, katerih prejem je potrjen.
  * Brez seznama potrjenih (`confirmed`) šteje vsa vračila.
  */
+/** Delež, ki ga po dogovoru plača plačnik, za izbrano kategorijo. */
+export function agreedPayerPct(a: ExpenseAgreement | null | undefined, payer: string, category: Expense['category']): number | null {
+  if (!a) return null;
+  const p = a.shares[category] ?? a.shares.default;
+  return a.proposed_by === payer ? p : 100 - p;
+}
+
 /** Koliko centov stroška krije starš, ki ni plačal. */
 export function otherShareCents(e: Pick<Expense, 'amount_cents' | 'payer_share_pct' | 'other_share_cents'>): number {
   if (e.other_share_cents != null) return e.other_share_cents;
@@ -58,3 +65,9 @@ export const CATEGORIES: { id: Expense['category']; label: string }[] = [
   { id: 'food', label: 'Prehrana' },
   { id: 'other', label: 'Drugo' },
 ];
+
+/** Veljavni dogovor (zadnji potrjeni) in odprt predlog. */
+export function currentAgreements(list: ExpenseAgreement[]): { active: ExpenseAgreement | null; pending: ExpenseAgreement | null } {
+  const sorted = [...list].sort((a, b) => (b.decided_at ?? b.created_at).localeCompare(a.decided_at ?? a.created_at));
+  return { active: sorted.find((a) => a.status === 'accepted') ?? null, pending: list.find((a) => a.status === 'pending') ?? null };
+}

@@ -424,3 +424,20 @@ select pg_temp.ok((select auto from public.settlement_status x join public.settl
 -- Razdelitev po dogovoru
 -- ---------------------------------------------------------------------------
 select pg_temp.fails($$ insert into public.expenses (family_id, paid_by, description, amount_cents, other_share_cents) values ((select id from public.families limit 1), (select id from auth.users where email = 'mama@test.si'), 'x', 1000, 1200) $$, 'drugi starš ne more kriti več od zneska');
+
+-- ---------------------------------------------------------------------------
+-- Skupni dogovor o razdelitvi
+-- ---------------------------------------------------------------------------
+select pg_temp.ok(public.valid_shares('{"default":60,"health":70}'), 'veljaven dogovor');
+select pg_temp.ok(not public.valid_shares('{"health":70}'), 'dogovor brez privzetega deleža ni veljaven');
+select pg_temp.ok(not public.valid_shares('{"default":120}'), 'delež nad 100 ni veljaven');
+select pg_temp.ok(not public.valid_shares('{"default":50,"avto":10}'), 'neznana kategorija ni veljavna');
+select pg_temp.login('mama@test.si'); set role authenticated;
+insert into public.expense_agreements (family_id, shares) values (:'fam', '{"default":60,"health":70}');
+select pg_temp.fails($$ select public.decide_agreement((select id from public.expense_agreements where status = 'pending'), true) $$, 'predlagatelj ne more sam potrditi dogovora');
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.notifications where kind = 'agreement' and user_id = pg_temp.uid('oce@test.si')), 'drugi starš dobi predlog dogovora');
+select pg_temp.login('oce@test.si'); set role authenticated;
+select pg_temp.ok(public.decide_agreement((select id from public.expense_agreements where status = 'pending'), true) = 'accepted', 'drugi starš potrdi dogovor');
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.notifications where kind = 'agreement' and user_id = pg_temp.uid('mama@test.si')), 'predlagatelj izve za potrditev');

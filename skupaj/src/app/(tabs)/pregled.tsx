@@ -1,7 +1,8 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
+import { BagIcon, BallIcon, BookIcon, CalendarIcon, ChildrenIcon, ExportIcon, MessageIcon, NoteIcon, SwapIcon, WalletIcon } from '@/components/icons';
 import RelationCard from '@/components/RelationCard';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
 import { k, pri } from '@/lib/sklon';
@@ -169,6 +170,27 @@ export default function Pregled() {
         </View>
       </View>
       <AccessBanner showTrial />
+
+      <QuickActions
+        actions={
+          canWrite && myRole === 'parent'
+            ? [
+                { label: 'Sporočilo', Icon: MessageIcon, href: '/sporocila' },
+                { label: 'Strošek', Icon: WalletIcon, href: '/strosek' },
+                { label: 'Dogodek', Icon: CalendarIcon, href: '/dogodek' },
+                { label: 'Zamenjava dni', Icon: SwapIcon, href: '/zamenjava' },
+                { label: 'Ocenjevanje', Icon: BookIcon, href: { pathname: '/dogodek', params: { kind: 'test' } } },
+                { label: 'Trening', Icon: BallIcon, href: '/trening' },
+                { label: 'Obvestilo vrtca', Icon: NoteIcon, href: '/obvestilo' },
+                ...(children[0] ? [{ label: 'Kaj spakirati', Icon: BagIcon, href: { pathname: '/otrok/[id]', params: { id: children[0].id } } }] : []),
+              ]
+            : [
+                { label: 'Koledar', Icon: CalendarIcon, href: '/koledar' },
+                { label: 'Otroci', Icon: ChildrenIcon, href: '/otroci' },
+                ...(myRole === 'parent' ? [{ label: 'Stroški', Icon: WalletIcon, href: '/stroski' }, { label: 'Izvoz zapisa', Icon: ExportIcon, href: '/izvoz' }] : []),
+              ]
+        }
+      />
       <ErrorText>{error}</ErrorText>
       {myRole === 'parent' && relation === null && <RelationCard />}
 
@@ -252,12 +274,6 @@ export default function Pregled() {
         </Card>
       )}
 
-      {canWrite && (
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Tile title="Obvestilo vrtca" sub="prepiši v koledar" onPress={() => router.push('/obvestilo')} />
-          <Tile title="Nov strošek" sub="z računom ali brez" onPress={() => router.push('/strosek')} />
-        </View>
-      )}
 
       {notes.length > 0 && (
         <Card>
@@ -307,6 +323,32 @@ function Pill({ label, text }: { label: string; text: string }) {
     <View style={styles.pill}>
       <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>{label}</Text>
       <Text style={{ fontSize: 15, color: colors.ink }}>{text}</Text>
+    </View>
+  );
+}
+
+type QuickAction = { label: string; Icon: (p: { color: string; size?: number }) => ReactElement; href: Href };
+
+/** Hitre povezave: en dotik do najpogostejših vnosov. */
+function QuickActions({ actions }: { actions: QuickAction[] }) {
+  return (
+    <View accessibilityLabel="Hitre povezave" style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+      {actions.map((a) => (
+        <Pressable
+          key={a.label}
+          accessibilityRole="button"
+          accessibilityLabel={a.label}
+          onPress={() => router.push(a.href)}
+          style={({ pressed }) => [{ width: '25%', padding: 4 }, pressed && { opacity: 0.7, transform: [{ scale: 0.97 }] }]}
+        >
+          <View style={{ alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 100, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft }}>
+              <a.Icon color={colors.accent} size={20} />
+            </View>
+            <Text numberOfLines={2} style={{ fontSize: 12, fontWeight: '600', color: colors.ink, textAlign: 'center', paddingHorizontal: 2 }}>{a.label}</Text>
+          </View>
+        </Pressable>
+      ))}
     </View>
   );
 }

@@ -58,3 +58,49 @@ export function HomeIcon({ color, size }: P) {
     </Svg>
   );
 }
+export function SwapIcon({ color, size }: P) {
+  return (
+    <Svg {...base(size)} stroke={color}>
+      <Path d="M4 8h13l-3-3M20 16H7l3 3" />
+    </Svg>
+  );
+}
+export function BookIcon({ color, size }: P) {
+  return (
+    <Svg {...base(size)} stroke={color}>
+      <Path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z" />
+      <Path d="M12 6v14" />
+    </Svg>
+  );
+}
+export function BallIcon({ color, size }: P) {
+  return (
+    <Svg {...base(size)} stroke={color}>
+      <Circle cx="12" cy="12" r="8.5" />
+      <Path d="M12 7.5l4 3-1.5 4.5h-5L8 10.5zM12 3.5v4M20 10.5l-4 0M15 20l-.5-5M9 20l.5-5M4 10.5h4" />
+    </Svg>
+  );
+}
+export function NoteIcon({ color, size }: P) {
+  return (
+    <Svg {...base(size)} stroke={color}>
+      <Rect x="5" y="3" width="14" height="18" rx="2" />
+      <Path d="M9 8h6M9 12h6M9 16h3" />
+    </Svg>
+  );
+}
+export function BagIcon({ color, size }: P) {
+  return (
+    <Svg {...base(size)} stroke={color}>
+      <Rect x="4" y="8" width="16" height="12" rx="2" />
+      <Path d="M9 8V6a3 3 0 0 1 6 0v2" />
+    </Svg>
+  );
+}
+export function ExportIcon({ color, size }: P) {
+  return (
+    <Svg {...base(size)} stroke={color}>
+      <Path d="M12 3v12M7 8l5-5 5 5M5 15v4h14v-4" />
+    </Svg>
+  );
+}

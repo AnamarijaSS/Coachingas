@@ -7,9 +7,9 @@ import { Button, Check, Chip, ErrorText, Field, Notice, P, Row, Screen, styles a
 import { preberiRacun } from '@/lib/ai';
 import { useApp } from '@/lib/app-state';
 import { formatUserDate, parseUserDate, todayIso } from '@/lib/dates';
-import { CATEGORIES, formatEur, parseEur } from '@/lib/money';
+import { CATEGORIES, agreedPayerPct, currentAgreements, formatEur, parseEur } from '@/lib/money';
 import { errorText, supabase } from '@/lib/supabase';
-import type { Expense } from '@/lib/types';
+import type { Expense, ExpenseAgreement } from '@/lib/types';
 
 export default function Strosek() {
   const { family, children, canWrite, aiAvailable: aiOn, can, userId, otherParent, memberName } = useApp();
@@ -25,6 +25,27 @@ export default function Strosek() {
   const [otherEur, setOtherEur] = useState('');
   const [agreed, setAgreed] = useState(50);
   const [remember, setRemember] = useState(false);
+  const [agreement, setAgreement] = useState<ExpenseAgreement | null>(null);
+  const [touched, setTouched] = useState(false);
+
+  // Skupni dogovor ima prednost pred zapomnjenim lastnim deležem.
+  useEffect(() => {
+    if (!family) return;
+    supabase
+      .from('expense_agreements')
+      .select('*')
+      .eq('family_id', family.id)
+      .in('status', ['accepted'])
+      .then(({ data }) => setAgreement(currentAgreements((data ?? []) as ExpenseAgreement[]).active));
+  }, [family]);
+
+  const byAgreement = userId ? agreedPayerPct(agreement, userId, category) : null;
+  useEffect(() => {
+    if (byAgreement === null || touched) return;
+    setSplitMode('pct');
+    setShare(byAgreement);
+    setCustomPct(String(byAgreement));
+  }, [byAgreement, touched]);
 
   useEffect(() => {
     if (!userId) return;
@@ -86,7 +107,8 @@ export default function Strosek() {
 
   const otherName = otherParent ? memberName(otherParent.user_id) : 'drugi starš';
   const previewCents = parseEur(amount);
-  const effectivePct = splitMode === 'pct' ? (share === -1 || ![50, 100, 0, agreed].includes(share) ? Number(customPct) : share) : null;
+  const presets = [50, 100, 0, agreed, ...(byAgreement !== null ? [byAgreement] : [])];
+  const effectivePct = splitMode === 'pct' ? (share === -1 || !presets.includes(share) ? Number(customPct) : share) : null;
   const otherPreview =
     previewCents == null
       ? null
@@ -112,7 +134,7 @@ export default function Strosek() {
     if (!iso) return setError('Datum vpišite kot 6. 12. 2026.');
     let pct = share;
     let otherCents: number | null = null;
-    if (splitMode === 'pct' && ![50, 100, 0].includes(share)) {
+    if (splitMode === 'pct' && (share === -1 || !presets.includes(share))) {
       const n = Number(customPct.replace(',', '.').replace('%', '').trim());
       if (!Number.isInteger(n) || n < 0 || n > 100) return setError('Vaš delež vpišite kot celo število med 0 in 100, na primer 70.');
       pct = n;
@@ -183,16 +205,19 @@ export default function Strosek() {
       </Row>
       <Text style={ui.label}>Kako si ga razdelita</Text>
       <Row>
-        <Chip label="Pol-pol" selected={splitMode === 'pct' && share === 50} onPress={() => { setSplitMode('pct'); setShare(50); }} />
-        {![50, 100, 0].includes(agreed) && (
+        {byAgreement !== null && (
+          <Chip label={`Po dogovoru ${byAgreement} : ${100 - byAgreement}`} selected={splitMode === 'pct' && share === byAgreement} onPress={() => { setSplitMode('pct'); setShare(byAgreement); setCustomPct(String(byAgreement)); }} />
+        )}
+        <Chip label="Pol-pol" selected={splitMode === 'pct' && share === 50} onPress={() => { setTouched(true); setSplitMode('pct'); setShare(50); }} />
+        {byAgreement === null && ![50, 100, 0].includes(agreed) && (
           <Chip label={`Najin dogovor ${agreed} : ${100 - agreed}`} selected={splitMode === 'pct' && share === agreed} onPress={() => { setSplitMode('pct'); setShare(agreed); setCustomPct(String(agreed)); }} />
         )}
-        <Chip label="Drug odstotek" selected={splitMode === 'pct' && ![50, 100, 0, agreed].includes(share)} onPress={() => { setSplitMode('pct'); setShare(-1); }} />
-        <Chip label="Točen znesek" selected={splitMode === 'eur'} onPress={() => setSplitMode('eur')} />
-        <Chip label="Plačam v celoti jaz" selected={splitMode === 'pct' && share === 100} onPress={() => { setSplitMode('pct'); setShare(100); }} />
-        <Chip label={`V celoti krije ${otherName}`} selected={splitMode === 'pct' && share === 0} onPress={() => { setSplitMode('pct'); setShare(0); }} />
+        <Chip label="Drug odstotek" selected={splitMode === 'pct' && (share === -1 || !presets.includes(share))} onPress={() => { setTouched(true); setSplitMode('pct'); setShare(-1); setCustomPct(''); }} />
+        <Chip label="Točen znesek" selected={splitMode === 'eur'} onPress={() => { setTouched(true); setSplitMode('eur'); }} />
+        <Chip label="Plačam v celoti jaz" selected={splitMode === 'pct' && share === 100} onPress={() => { setTouched(true); setSplitMode('pct'); setShare(100); }} />
+        <Chip label={`V celoti krije ${otherName}`} selected={splitMode === 'pct' && share === 0} onPress={() => { setTouched(true); setSplitMode('pct'); setShare(0); }} />
       </Row>
-      {splitMode === 'pct' && ![50, 100, 0, agreed].includes(share) && (
+      {splitMode === 'pct' && (share === -1 || !presets.includes(share)) && (
         <Field
           label="Koliko odstotkov plačate vi"
           value={customPct}
@@ -206,7 +231,7 @@ export default function Strosek() {
         <Field label={`Koliko krije ${otherName}`} value={otherEur} onChangeText={setOtherEur} keyboardType="decimal-pad" placeholder="npr. 30,00" />
       )}
       <P small muted>{splitPreview}</P>
-      {splitMode === 'pct' && share !== agreed && share !== 0 && share !== 100 && (
+      {byAgreement === null && splitMode === 'pct' && share !== agreed && share !== 0 && share !== 100 && (
         <Check label="Zapomni si to kot najin dogovor za naslednje stroške" checked={remember} onChange={setRemember} />
       )}
       <Row>

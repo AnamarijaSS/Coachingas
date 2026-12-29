@@ -6,17 +6,18 @@ import AccessBanner from '@/components/AccessBanner';
 import { Badge, Button, Card, ErrorText, Eyebrow, Field, H1, H2, Notice, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { formatDay } from '@/lib/dates';
-import { CATEGORIES, balanceFor, formatEur, otherShareCents, splitLabel } from '@/lib/money';
+import { CATEGORIES, balanceFor, currentAgreements, formatEur, otherShareCents, splitLabel } from '@/lib/money';
 import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import type { Expense, Settlement, SettlementStatus } from '@/lib/types';
+import type { Expense, ExpenseAgreement, Settlement, SettlementStatus } from '@/lib/types';
 
 export default function Stroski() {
   const { family, userId, canWrite, memberName, otherParent, children } = useApp();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [statuses, setStatuses] = useState<Map<string, SettlementStatus>>(new Map());
+  const [agreements, setAgreements] = useState<ExpenseAgreement[]>([]);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -25,15 +26,17 @@ export default function Stroski() {
 
   const load = useCallback(async () => {
     if (!family) return;
-    const [e, s, st] = await Promise.all([
+    const [e, s, st, ag] = await Promise.all([
       supabase.from('expenses').select('*').eq('family_id', family.id).order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(300),
       supabase.from('settlements').select('*').eq('family_id', family.id).order('created_at', { ascending: false }),
       supabase.from('settlement_status').select('settlement_id, status, auto, decided_at').eq('family_id', family.id),
+      supabase.from('expense_agreements').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(20),
     ]);
+    setAgreements((ag.data ?? []) as ExpenseAgreement[]);
     setStatuses(new Map(((st.data ?? []) as SettlementStatus[]).map((x) => [x.settlement_id, x])));
     if (e.error || s.error) setError(errorText(e.error || s.error));
     setExpenses((e.data ?? []) as Expense[]);
-    markSeen(['expense', 'expense_decided', 'expense_wait', 'settlement']);
+    markSeen(['expense', 'expense_decided', 'expense_wait', 'settlement', 'agreement']);
     setSettlements((s.data ?? []) as Settlement[]);
   }, [family]);
 
@@ -83,6 +86,28 @@ export default function Stroski() {
   const waitingMine = settlements.filter((s) => s.from_user === userId && !confirmed.has(s.id));
   const waitingForMe = settlements.filter((s) => s.to_user === userId && statuses.get(s.id)?.status !== 'confirmed');
 
+  const { active: agreement, pending: proposal } = currentAgreements(agreements);
+
+  function agreementSummary(a: ExpenseAgreement): string {
+    if (!userId) return '';
+    const base = a.proposed_by === userId ? a.shares.default : 100 - a.shares.default;
+    const parts = [`vi ${base} %, ${otherName} ${100 - base} %`];
+    for (const c of CATEGORIES) {
+      const v = a.shares[c.id];
+      if (v === undefined) continue;
+      const my = a.proposed_by === userId ? v : 100 - v;
+      parts.push(`${c.label.toLowerCase()}: vi ${my} %`);
+    }
+    return parts.join(' · ');
+  }
+
+  async function decideAgreement(id: string, accept: boolean) {
+    setError('');
+    const { error: e } = await supabase.rpc('decide_agreement', { p_id: id, p_accept: accept });
+    if (e) setError(errorText(e));
+    load();
+  }
+
   async function decideSettlement(id: string, received: boolean) {
     setError('');
     const { error: e } = await supabase.rpc('decide_settlement', { p_id: id, p_received: received });
@@ -126,6 +151,40 @@ export default function Stroski() {
           </P>
         </Notice>
       )}
+
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <H2>Dogovor o razdelitvi</H2>
+          {agreement && <Badge label="velja" tone="ok" />}
+        </Row>
+        {agreement ? (
+          <>
+            <P small>{agreementSummary(agreement)}</P>
+            <P small muted>
+              Potrjeno {agreement.decided_at ? formatDay(agreement.decided_at.slice(0, 10)) : ''}. Nov strošek se razdeli po dogovoru, pri posameznem se lahko dogovorita drugače.
+            </P>
+          </>
+        ) : (
+          <P small muted>Še nimata skupnega dogovora. Brez njega pri vsakem strošku izberete delež posebej.</P>
+        )}
+        {proposal && (
+          <View style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.bgAlt }}>
+            <Badge label={proposal.proposed_by === userId ? `Predlog čaka na odgovor: ${otherName}` : 'Nov predlog čaka na vas'} tone="warn" />
+            <P small>{agreementSummary(proposal)}</P>
+            {proposal.note ? <P small muted>»{proposal.note}«</P> : null}
+            {canWrite && proposal.proposed_by !== userId && (
+              <Row>
+                <Button flex title="Potrdi dogovor" onPress={() => decideAgreement(proposal.id, true)} />
+                <Button flex variant="secondary" title="Ne strinjam se" onPress={() => decideAgreement(proposal.id, false)} />
+              </Row>
+            )}
+            {proposal.proposed_by === userId && <Button variant="link" title="Umakni predlog" onPress={() => decideAgreement(proposal.id, false)} />}
+          </View>
+        )}
+        {canWrite && !proposal && otherParent && (
+          <Button variant="secondary" title={agreement ? 'Predlagaj spremembo' : 'Predlagaj dogovor'} onPress={() => router.push('/dogovor')} />
+        )}
+      </Card>
 
       <H2>Zadnji stroški</H2>
       {expenses.length === 0 && (

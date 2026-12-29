@@ -167,6 +167,21 @@ export type Expense = {
   created_at: string;
 };
 
+export type ShareKey = 'default' | 'health' | 'school' | 'clothes' | 'activities' | 'food' | 'other';
+
+export type ExpenseAgreement = {
+  id: string;
+  family_id: string;
+  proposed_by: string;
+  /** Delež predlagatelja v odstotkih: privzeto in po kategorijah. */
+  shares: Partial<Record<ShareKey, number>> & { default: number };
+  note: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+};
+
 export type SettlementStatus = { settlement_id: string; status: 'confirmed' | 'disputed'; auto: boolean; decided_at: string };
 
 export type Settlement = {

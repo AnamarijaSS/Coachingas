@@ -24,6 +24,7 @@ $PSQL -f "$DIR/../migrations/20261230000006_prevoz_obvestilo.sql"
 $PSQL -f "$DIR/../migrations/20261230000007_prejem_odnos.sql"
 $PSQL -f "$DIR/../migrations/20261230000008_ocenjevanje.sql"
 $PSQL -f "$DIR/../migrations/20261230000009_delez_po_dogovoru.sql"
+$PSQL -f "$DIR/../migrations/20261230000010_dogovor_razdelitve.sql"
 $PSQL -t -f "$DIR/db_test.sql" 2>&1 | grep -E "NOTICE|ERROR|FATAL" | sed "s/^.*NOTICE:  //"
 echo "Vsi testi baze so uspeli."
 docker rm -f "$NAME" >/dev/null
