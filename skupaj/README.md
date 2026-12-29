@@ -62,7 +62,7 @@ Vsa pravila (kdo kaj vidi, kdo sme pisati, nespremenljivost zapisov, naročnina)
      STRIPE_SECRET_KEY=sk_live_... \
      STRIPE_PRICES='{"osnovni_1":"price_...","osnovni_2":"price_...","standard_1":"price_...","standard_2":"price_...","premium_1":"price_...","premium_2":"price_..."}' \
      STRIPE_WEBHOOK_SECRET=whsec_... \
-     APP_URL=https://app.nestalong.com \
+     APP_URL=https://nestalong.app \
      STRIPE_AUTOMATIC_TAX=false
    npx supabase functions deploy create-checkout
    npx supabase functions deploy billing-portal
