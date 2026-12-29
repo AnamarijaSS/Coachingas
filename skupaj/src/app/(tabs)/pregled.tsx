@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
-import { parentOn } from '@/lib/custody';
+import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
 import { formatEur } from '@/lib/money';
 import { PUSH_SUPPORTED } from '@/lib/push';
@@ -133,6 +133,13 @@ export default function Pregled() {
                 ? 'Otroci so danes pri vas.'
                 : `Otroci so danes pri: ${memberName(who)}.`}
         </P>
+        {schedule
+          ? visitsOn(today, schedule, overrides).map((v, i) => (
+              <P key={`v${i}`} small>
+                Danes obisk {visitTime(v)}: {v.parent === userId ? 'otroci pridejo k vam' : `otroci so pri: ${memberName(v.parent)}`}.
+              </P>
+            ))
+          : null}
         {handover && (
           <P small muted>
             Naslednja predaja: {formatDay(handover.day)}, {handover.to === userId ? 'otroci pridejo k vam' : `otroci gredo k: ${memberName(handover.to)}`}.

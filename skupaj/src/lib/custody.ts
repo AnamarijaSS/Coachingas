@@ -1,13 +1,16 @@
 import { daysBetween } from './dates';
-import type { Override, Schedule } from './types';
+import { weekdayIndex } from './dates';
+import type { Override, Schedule, Visit } from './types';
 
-export type PatternId = 'week' | '2-2-3' | '2-2-5-5' | 'weekends';
+export type PatternId = 'week' | '2-2-3' | '2-2-5-5' | 'weekends' | 'visits' | 'visits-weekends';
 
 export const PATTERNS: { id: PatternId; name: string; description: string }[] = [
   { id: 'week', name: 'Teden / teden', description: 'Otroka sta izmenično en teden pri vsakem staršu.' },
   { id: '2-2-3', name: '2-2-3', description: 'Dva dni pri enem, dva pri drugem, nato trije; naslednji teden obratno.' },
   { id: '2-2-5-5', name: '2-2-5-5', description: 'Vsak starš ima stalna dva dneva v tednu in izmenične vikende.' },
-  { id: 'weekends', name: 'Vsak drugi vikend', description: 'Otroka živita pri prvem staršu, vsak drugi vikend sta pri drugem.' },
+  { id: 'weekends', name: 'Vsak drugi vikend', description: 'Otroci živijo pri prvem staršu, vsak drugi vikend so pri drugem.' },
+  { id: 'visits', name: 'Pri enem staršu, z obiski', description: 'Otroci živijo pri prvem staršu. Drugi jih ima na rednih obiskih nekaj ur na teden.' },
+  { id: 'visits-weekends', name: 'Obiski in vsak drugi vikend', description: 'Kot zgoraj, drugi starš pa ima otroke še vsak drugi vikend s prenočitvijo.' },
 ];
 
 /** Cikel po dnevih (od ponedeljka); a je starš, ki začne. */
@@ -21,7 +24,10 @@ export function buildCycle(pattern: PatternId, a: string, b: string): string[] {
     case '2-2-5-5':
       return [...rep(a, 2), ...rep(b, 2), ...rep(a, 5), ...rep(b, 5)];
     case 'weekends':
+    case 'visits-weekends':
       return [...rep(a, 5), ...rep(b, 2), ...rep(a, 7)];
+    case 'visits':
+      return rep(a, 7);
   }
 }
 
@@ -34,3 +40,16 @@ export function parentOn(day: string, schedule: Schedule | null, overrides: Map<
   const len = schedule.cycle.length;
   return schedule.cycle[((offset % len) + len) % len];
 }
+
+export const hasVisits = (pattern: string) => pattern === 'visits' || pattern === 'visits-weekends';
+
+/** Obiski na dani dan. Kadar je dan spremenjen z zamenjavo, obiska ni, ker dan določa zamenjava. */
+export function visitsOn(day: string, schedule: Schedule | null, overrides: Map<string, Override>): Visit[] {
+  if (!schedule?.visits?.length || overrides.has(day)) return [];
+  const wd = weekdayIndex(day) + 1;
+  const home = parentOn(day, schedule, overrides);
+  return schedule.visits.filter((v) => v.weekday === wd && v.parent !== home).sort((x, y) => x.start.localeCompare(y.start));
+}
+
+/** 16:00 → 16.00 */
+export const visitTime = (v: Visit) => `${v.start.replace(':', '.')}–${v.end.replace(':', '.')}`;

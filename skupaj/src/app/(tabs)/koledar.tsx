@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
-import { parentOn } from '@/lib/custody';
+import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { MONTHS, WEEKDAYS_SHORT, formatDay, formatTime, monthGrid, toIso, todayIso } from '@/lib/dates';
 import { holidayName } from '@/lib/holidays';
 import { markSeen } from '@/lib/seen';
@@ -93,6 +93,7 @@ export default function Koledar() {
   const pending = swaps.filter((s) => s.status === 'pending');
   const recent = swaps.filter((s) => s.status !== 'pending').slice(0, 3);
   const selectedParent = parentOn(selected, schedule, overrides);
+  const selectedVisits = visitsOn(selected, schedule, overrides);
   const selectedEvents = events.filter((e) => toIso(new Date(e.starts_at)) === selected);
   const initial = (id: string | null) => (id ? (memberName(id) === 'Jaz' ? 'J' : memberName(id).charAt(0).toUpperCase()) : '');
 
@@ -122,6 +123,7 @@ export default function Koledar() {
       <Row style={{ gap: 14 }}>
         <Legend color={colors.accentSoft} border={colors.accentSoftBorder} label="J = pri meni" />
         <Legend color={colors.other} border={colors.otherBorder} label="pri drugem staršu" />
+        {schedule?.visits?.length ? <Text style={{ fontSize: 12, color: colors.muted }}>+ = obisk</Text> : null}
       </Row>
 
       <View accessibilityLabel="Mesečni koledar" style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -137,11 +139,12 @@ export default function Koledar() {
           const holiday = holidayName(day);
           const isPendingDay = pending.some((s) => s.days.includes(day) || s.return_days.includes(day));
           const hasEvent = events.some((e) => toIso(new Date(e.starts_at)) === day);
+          const dayVisits = visitsOn(day, schedule, overrides);
           return (
             <View key={day} style={{ width: `${100 / 7}%`, padding: 2 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${formatDay(day)}, ${who ? (mine ? 'pri meni' : `pri ${memberName(who)}`) : 'brez urnika'}${holiday ? `, ${holiday}` : ''}`}
+                accessibilityLabel={`${formatDay(day)}, ${who ? (mine ? 'pri meni' : `pri ${memberName(who)}`) : 'brez urnika'}${dayVisits.length ? `, obisk ${dayVisits.map(visitTime).join(', ')}` : ''}${holiday ? `, ${holiday}` : ''}`}
                 onPress={() => setSelected(day)}
                 style={{
                   height: 46,
@@ -155,7 +158,10 @@ export default function Koledar() {
                 }}
               >
                 <Text style={{ fontSize: 14, fontWeight: '500', color: mine ? colors.ink : colors.otherInk }}>{Number(day.slice(8))}</Text>
-                <Text style={{ fontSize: 10, fontWeight: '600', color: colors.muted }}>{initial(who)}</Text>
+                <Text style={{ fontSize: 10, fontWeight: '600', color: colors.muted }}>
+                  {initial(who)}
+                  {dayVisits.length ? ` +${initial(dayVisits[0].parent)}` : ''}
+                </Text>
                 {(holiday || hasEvent) && (
                   <View
                     style={{
@@ -181,6 +187,11 @@ export default function Koledar() {
           {selectedParent ? (selectedParent === userId ? 'Otroci so pri meni.' : `Otroci so pri: ${memberName(selectedParent)}.`) : 'Urnik ni nastavljen.'}
           {holidayName(selected) ? ` Praznik: ${holidayName(selected)}.` : ''}
         </P>
+        {selectedVisits.map((v, i) => (
+          <P key={i} small>
+            Obisk {visitTime(v)} · {v.parent === userId ? 'otroci so pri vas' : `otroci so pri: ${memberName(v.parent)}`}
+          </P>
+        ))}
         {selectedEvents.map((e) => (
           <P key={e.id} small>
             {formatTime(e.starts_at)} · {e.title}

@@ -2,33 +2,72 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Button, Card, Chip, ErrorText, Field, H2, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
-import { PATTERNS, buildCycle, type PatternId } from '@/lib/custody';
+import { PATTERNS, buildCycle, hasVisits, type PatternId } from '@/lib/custody';
 import { formatUserDate, nextMonday, parseUserDate, weekdayIndex } from '@/lib/dates';
 import { errorText, supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+
+const DAYS = ['pon', 'tor', 'sre', 'čet', 'pet', 'sob', 'ned'];
+const DAYS_IN = ['ponedeljek', 'torek', 'sredo', 'četrtek', 'petek', 'soboto', 'nedeljo'];
+type VisitDraft = { weekday: number; start: string; end: string };
+
+/** 16, 16.00, 16:00 → 16:00; null, če ura ni veljavna. */
+function parseTime(v: string): string | null {
+  const m = v.trim().match(/^(\d{1,2})(?:[.:](\d{2}))?$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2] ?? '0');
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
 
 export default function Urnik() {
   const { family, userId, otherParent, memberName, canWrite } = useApp();
   const [pattern, setPattern] = useState<PatternId>('week');
   const [start, setStart] = useState(formatUserDate(nextMonday()));
   const [firstIsMe, setFirstIsMe] = useState(true);
+  const [visits, setVisits] = useState<VisitDraft[]>([
+    { weekday: 2, start: '16.00', end: '19.00' },
+    { weekday: 4, start: '16.00', end: '19.00' },
+  ]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const withVisits = hasVisits(pattern);
+  const otherName = otherParent ? memberName(otherParent.user_id) : 'Drugi starš';
+
+  function updateVisit(i: number, patch: Partial<VisitDraft>) {
+    setVisits((list) => list.map((v, j) => (j === i ? { ...v, ...patch } : v)));
+  }
 
   async function save() {
     setError('');
     if (!family || !userId) return;
-    if (!otherParent) return setError('Najprej povabite drugega starša (Več › Družina in povabila). Urnik potrebuje oba.');
+    if (!otherParent) return setError('Urnik potrebuje oba starša. Najprej povabite drugega starša v Več › Družina in povabila.');
     const iso = parseUserDate(start);
     if (!iso) return setError('Datum vpišite kot 7. 12. 2026.');
-    if (weekdayIndex(iso) !== 0) return setError('Urnik naj se začne na ponedeljek.');
+    if (weekdayIndex(iso) !== 0) return setError('Izberite ponedeljek, da se tedni lepo poravnajo.');
     const a = firstIsMe ? userId : otherParent.user_id;
     const b = firstIsMe ? otherParent.user_id : userId;
+
+    let saved: { weekday: number; start: string; end: string; parent: string }[] = [];
+    if (withVisits) {
+      if (visits.length === 0) return setError('Dodajte vsaj en obisk ali izberite drug vzorec.');
+      for (const v of visits) {
+        const s = parseTime(v.start);
+        const e = parseTime(v.end);
+        if (!s || !e) return setError(`Preverite uro obiska v ${DAYS_IN[v.weekday - 1]}. Vpišite na primer 16.00.`);
+        if (e <= s) return setError(`Obisk v ${DAYS_IN[v.weekday - 1]} naj se konča po začetku.`);
+        saved.push({ weekday: v.weekday, start: s, end: e, parent: b });
+      }
+    } else saved = [];
+
     setBusy(true);
     const { error: e } = await supabase.from('custody_schedules').insert({
       family_id: family.id,
       pattern,
       start_date: iso,
       cycle: buildCycle(pattern, a, b),
+      visits: saved,
     });
     setBusy(false);
     if (e) return setError(errorText(e));
@@ -38,27 +77,61 @@ export default function Urnik() {
   if (!canWrite) {
     return (
       <Screen>
-        <P>Urnik lahko nastavi starš z aktivno naročnino.</P>
+        <P>Urnik nastavi starš z aktivno naročnino. Ko je nastavljen, ga vidijo vsi v družini.</P>
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <P muted>Nov urnik velja od izbranega dne naprej. Prejšnji urnik ostane v dnevniku sprememb, sprejete zamenjave ostanejo veljavne.</P>
-      <H2>Vzorec</H2>
+      <P muted>
+        Izberite dogovor, ki ga že imata. Velja od izbranega ponedeljka naprej. Prejšnji urnik ostane v zgodovini, sprejete zamenjave pa veljajo naprej.
+      </P>
+      <H2>Kako sta se dogovorila</H2>
       {PATTERNS.map((p) => (
-        <Card key={p.id} style={pattern === p.id ? { borderColor: '#2B2622', borderWidth: 2 } : undefined}>
+        <Card key={p.id} style={pattern === p.id ? { borderColor: colors.ink, borderWidth: 2 } : undefined}>
           <Chip label={p.name} selected={pattern === p.id} onPress={() => setPattern(p.id)} />
           <P small muted>{p.description}</P>
         </Card>
       ))}
       <Field label="Začetek (ponedeljek)" value={start} onChangeText={setStart} hint="Na primer 7. 12. 2026" />
-      <H2>Kdo začne</H2>
+
+      <H2>{withVisits || pattern === 'weekends' ? 'Pri kom otroci živijo' : 'Pri kom so otroci prvi teden'}</H2>
       <Row>
-        <Chip label="Jaz" selected={firstIsMe} onPress={() => setFirstIsMe(true)} />
-        <Chip label={otherParent ? memberName(otherParent.user_id) : 'Drugi starš'} selected={!firstIsMe} onPress={() => setFirstIsMe(false)} />
+        <Chip label="Pri meni" selected={firstIsMe} onPress={() => setFirstIsMe(true)} />
+        <Chip label={`Pri: ${otherName}`} selected={!firstIsMe} onPress={() => setFirstIsMe(false)} />
       </Row>
+
+      {withVisits && (
+        <>
+          <H2>Redni obiski</H2>
+          <P small muted>
+            {firstIsMe ? `Obiske ima ${otherName}.` : 'Obiske imate vi.'} Vpišite dneve in uro. Posamezen obisk lahko pozneje zamenjate ali odpoveste s prošnjo za zamenjavo.
+          </P>
+          {visits.map((v, i) => (
+            <Card key={i}>
+              <Row style={{ flexWrap: 'wrap' }}>
+                {DAYS.map((d, j) => (
+                  <Chip key={d} label={d} selected={v.weekday === j + 1} onPress={() => updateVisit(i, { weekday: j + 1 })} />
+                ))}
+              </Row>
+              <Row>
+                <Field label="Od" value={v.start} onChangeText={(t) => updateVisit(i, { start: t })} placeholder="16.00" />
+                <Field label="Do" value={v.end} onChangeText={(t) => updateVisit(i, { end: t })} placeholder="19.00" />
+              </Row>
+              <Button variant="link" title="Odstrani ta obisk" onPress={() => setVisits((l) => l.filter((_, j) => j !== i))} />
+            </Card>
+          ))}
+          {visits.length < 14 && (
+            <Button
+              variant="secondary"
+              title="Dodaj obisk"
+              onPress={() => setVisits((l) => [...l, { weekday: 3, start: l[l.length - 1]?.start ?? '16.00', end: l[l.length - 1]?.end ?? '19.00' }])}
+            />
+          )}
+        </>
+      )}
+
       <ErrorText>{error}</ErrorText>
       <Button title="Shrani urnik" onPress={save} loading={busy} />
     </Screen>

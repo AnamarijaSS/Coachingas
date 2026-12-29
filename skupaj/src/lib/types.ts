@@ -77,8 +77,12 @@ export type Schedule = {
   pattern: string;
   start_date: string;
   cycle: string[];
+  visits?: Visit[];
   created_at: string;
 };
+
+/** Reden obisk pri staršu, pri katerem otroci ne živijo. weekday: 1 = ponedeljek … 7 = nedelja. */
+export type Visit = { weekday: number; start: string; end: string; parent: string };
 
 export type Override = { id: string; family_id: string; day: string; parent_id: string };
 
