@@ -178,6 +178,19 @@ if (import.meta.main) Deno.serve(async (req) => {
     : given.length > 0 && (await admin.rpc("cron_secret_ok", { p_secret: given })).data === true;
   if (!allowed) return json({ error: "Ni dostopa." }, 401);
 
+  // Testni klic (samo s skrivnostjo opravila): pošlje en testni e-mail, da preverimo ključ za Brevo.
+  const payload = await req.json().catch(() => ({}));
+  if (typeof payload?.test_email === "string") {
+    try {
+      await sendEmail(payload.test_email, "", [
+        { id: "test", user_id: "", kind: "handover", title: "Testno obvestilo Nestalong", body: "Če ste prejeli ta e-mail, e-poštna obvestila delujejo.", link: "/pregled" },
+      ], false);
+      return json({ test: "poslano" });
+    } catch (e) {
+      return json({ test: "napaka", error: String(e) }, 502);
+    }
+  }
+
   const { data: created, error: remErr } = await admin.rpc("generate_reminders");
   if (remErr) return json({ error: remErr.message }, 500);
 
