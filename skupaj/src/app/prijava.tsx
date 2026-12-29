@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
 import { Button, Card, Check, ErrorText, Eyebrow, Field, H1, Notice, P, Row, Screen } from '@/components/ui';
 import { errorText, supabase } from '@/lib/supabase';
 import { pendingInvite } from '@/lib/povabilo';
@@ -151,6 +152,18 @@ export default function Prijava() {
             </Check>
           </>
         )}
+        {mode === 'register' && (
+          <Notice>
+            <P small>
+              <Text style={{ fontWeight: '600' }}>Kako deluje plačilo. </Text>
+              Prvih 14 dni je brezplačnih, kartice ne potrebujete. Nato izberete letni paket za enega starša: Osnovni 79 €, Standard 119 € ali Premium 169 €.
+            </P>
+            <P small>
+              Če se ne odločite, vam ne zaračunamo ničesar in aplikacija ne izgine. Vse zapise še naprej vidite in izvozite, novih pa ne morete dodajati. Pred koncem preizkusa vas opomnimo.
+            </P>
+            <P small muted>Babice, varuške in strokovnjaki, ki jih povabi starš, Nestalong uporabljajo brezplačno.</P>
+          </Notice>
+        )}
         <ErrorText>{error}</ErrorText>
         {info ? (
           <Notice tone="ok">
@@ -171,11 +184,6 @@ export default function Prijava() {
           {mode === 'login' && <Button variant="link" title="Ste pozabili geslo?" onPress={resetPassword} />}
         </Row>
       </Card>
-      {mode === 'register' && (
-        <P small muted>
-          Prvih 14 dni je brezplačnih in kartice ne potrebujete. Tudi brez naročnine boste svoje zapise vedno lahko prebrali in izvozili.
-        </P>
-      )}
     </Screen>
   );
 }

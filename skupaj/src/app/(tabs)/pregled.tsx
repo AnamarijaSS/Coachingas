@@ -120,7 +120,7 @@ export default function Pregled() {
     <Screen>
       <Eyebrow>{formatDay(today)}</Eyebrow>
       <H1>Danes</H1>
-      <AccessBanner />
+      <AccessBanner showTrial />
       <ErrorText>{error}</ErrorText>
 
       <Card style={{ backgroundColor: who && who === userId ? colors.accentSoft : who ? colors.other : colors.surface }}>
