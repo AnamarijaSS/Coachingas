@@ -7,7 +7,7 @@ import { unregisterPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-function LinkRow({ title, detail, href }: { title: string; detail?: string; href: '/sola' | '/druzina' | '/narocnina' | '/izvoz' | '/urnik' | '/nastavitve' | '/zasebnost' }) {
+function LinkRow({ title, detail, href }: { title: string; detail?: string; href: '/otroci' | '/sola' | '/druzina' | '/narocnina' | '/izvoz' | '/urnik' | '/nastavitve' | '/zasebnost' }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(href)} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.bgAlt }}>
       <Text style={{ fontSize: 16, color: colors.ink, fontWeight: '500' }}>{title} ›</Text>
@@ -25,6 +25,7 @@ export default function Vec() {
       <P muted small>Prijavljeni kot {session?.user.email}</P>
       <Card>
         <H2>Nastavitve</H2>
+        <LinkRow title="Otroci" detail="Kartoteka: zdravje, zdravila, velikosti, kaj spakirati" href="/otroci" />
         <LinkRow title="Šola in dejavnosti" detail="Ocenjevanja s pripravo, nastopi, treningi, prevoz in drugo" href="/sola" />
         <LinkRow title="Družina in povabila" detail="Člani, povabilo drugega starša, babice ali strokovnjaka" href="/druzina" />
         <LinkRow title="Obvestila in AI pomoč" detail="Tihi čas, sporočila enkrat na dan, AI pomoč" href="/nastavitve" />
