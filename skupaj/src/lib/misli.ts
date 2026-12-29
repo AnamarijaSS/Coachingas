@@ -63,9 +63,61 @@ export const MISLI: string[] = [
   'Skupaj za otroke, tudi ko nista več skupaj.',
 ];
 
-/** Ista misel ves dan, naslednji dan nova. Zaporedje je enako za oba starša. */
-export function mislDneva(d = new Date()): string {
+/** Dodatne misli glede na to, kako starš sam opiše odnos (zasebna izbira). */
+export const MISLI_ODNOS: Record<'sodelujeva' | 'tezko' | 'razhod', string[]> = {
+  sodelujeva: [
+    'Dober dogovor danes je lepa zgodba, ki jo bodo otroci nekoč pripovedovali.',
+    'Pohvalite drugega starša za nekaj, kar dobro naredi. Otroci to slišijo.',
+    'Skupen rojstni dan ali nastop je darilo, ki ga otrok nosi dolgo.',
+    'Ko gre dobro, je to vredno opaziti. Tudi to je del dogovora.',
+    'Danes je dober dan, da vprašate: kaj bi nama naslednji teden olajšalo?',
+    'Skupna pravila v obeh domovih otrokom dajo občutek, da je svet en.',
+    'Dobro sodelovanje ni samoumevno. Je nekaj, kar gradita oba.',
+    'Kratek »hvala« drugemu staršu odpre vrata za lažje pogovore.',
+    'Otroci, ki vidijo starša, da se dogovarjata, se naučijo, kako se dogovarja.',
+    'Včasih je najlepše, da se dogovorita kar o majhni stvari, na primer o sladoledu po treningu.',
+    'Ko si zaupata pri drobnih stvareh, so velike lažje.',
+    'Danes delite z drugim staršem eno lepo stvar, ki jo je otrok rekel.',
+  ],
+  tezko: [
+    'Na težko sporočilo ni treba odgovoriti takoj. Odgovorite, ko ste mirni.',
+    'Držite se dejstev in otrok. Ostalo lahko počaka.',
+    'Ne morete nadzorovati drugega starša. Lahko pa izberete svoj odgovor.',
+    'En miren odgovor ne reši vsega. Ne doda pa novega ognja.',
+    'Ni vam treba braniti vsake besede. Otroci potrebujejo mir, ne zmago.',
+    'Meja je lahko prijazna in trdna hkrati.',
+    'Preden pošljete, preberite sporočilo, kot bi ga čez leta bral vaš otrok.',
+    'Danes je dovolj, da se dogovorita o eni stvari.',
+    'Tudi če pogovor ni lahek, je lahko kratek in vljuden.',
+    'Kar ste zapisali mirno, vam bo čez čas v ponos.',
+    'Ko čutite jezo, je to znak, da vam je mar. Usmerite jo v dobro za otroke.',
+    'Ne vsak dan, a vedno znova: otroci najprej.',
+  ],
+  razhod: [
+    'Žalost po razhodu ni napaka. Je del poti.',
+    'Danes poskrbite zase vsaj toliko, kot poskrbite za druge.',
+    'Razdalja do nekdanjega partnerja je lahko skrb za otroke, ne beg od njih.',
+    'Ni vam treba čutiti miru, da bi ravnali mirno.',
+    'Pokličite nekoga, ki vas ima rad. Ni vam treba biti sam ali sama.',
+    'Dnevi so različni. Nekateri so samo za to, da jih preživimo.',
+    'Ko otroci niso pri vas, smete počivati brez slabe vesti.',
+    'Kar je bilo med vama, ni treba rešiti danes. Danes je dovolj dogovor o otrocih.',
+    'Sporočila lahko berete enkrat na dan. Mir je tudi del starševstva.',
+    'Novo poglavje ni izbris prejšnjega. Je nov začetek za vse.',
+    'Bodite nežni s seboj. Zmorete več, kot čutite ta trenutek.',
+    'Otroci ne potrebujejo, da ste močni ves čas. Potrebujejo, da ste tukaj.',
+  ],
+};
+
+/**
+ * Ista misel ves dan, naslednji dan nova. Brez izbire odnosa iz splošnega seznama;
+ * z izbiro so misli za ta odnos v izboru dvakrat, zato se pokažejo pogosteje.
+ */
+export function mislDneva(odnos?: 'sodelujeva' | 'tezko' | 'razhod' | null, d = new Date()): string {
+  const extra = odnos ? MISLI_ODNOS[odnos] : [];
+  const pool = [...MISLI, ...extra, ...extra];
   const start = new Date(d.getFullYear(), 0, 0);
   const day = Math.floor((d.getTime() - start.getTime()) / 86400000);
-  return MISLI[(day + d.getFullYear() * 7) % MISLI.length];
+  // Korak 11 (tuje število dolžinama 60 in 84) gre čez vse misli, zaporedni dnevi pa si niso podobni.
+  return pool[(day * 11 + d.getFullYear()) % pool.length];
 }

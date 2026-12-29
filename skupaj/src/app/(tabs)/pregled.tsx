@@ -34,7 +34,7 @@ export default function Pregled() {
 
   const isPrivate = myRole === 'parent' || myRole === 'observer';
   const today = todayIso();
-  const misel = mislDneva();
+  const misel = mislDneva(relation);
   const school = useSchool(family?.id);
   const loadSchool = school.load;
 
