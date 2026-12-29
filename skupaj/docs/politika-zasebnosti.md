@@ -42,7 +42,7 @@ Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Do
 
 ## 5. Kdo obdeluje podatke za nas
 
-- Supabase Inc.: baza podatkov, prijava in shranjevanje datotek. Podatki so na strežnikih v Frankfurtu (Nemčija).
+- Supabase Inc.: baza podatkov, prijava in shranjevanje datotek. Podatki so na strežnikih na Irskem (EU).
 - Stripe Payments Europe Ltd. (Irska): plačila in računi.
 - Anthropic PBC (ZDA): AI pomoč, samo če ste jo vklopili.
 - 650 Industries Inc. (Expo, ZDA) ter Apple in Google: dostava obvestil na telefon. Obvestila ne vsebujejo besedila sporočil.

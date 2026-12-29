@@ -20,7 +20,7 @@ Besedilo politike zasebnosti: [politika-zasebnosti.md](politika-zasebnosti.md) (
 
 | Ponudnik | Namen | Kje so podatki | Podlaga za prenos | Kaj morate narediti |
 |---|---|---|---|---|
-| Supabase Inc. | baza, prijava, datoteke | Frankfurt (izberete ob ustvarjanju projekta) | podporni dostop iz ZDA: SCC v njihovi pogodbi o obdelavi [Verjetno] | Podpišite DPA v nadzorni plošči ali na supabase.com/legal/dpa [Verjetno] |
+| Supabase Inc. | baza, prijava, datoteke | Irska, eu-west-1 (projekt ofddrzqnlcjmbealtdim) | podporni dostop iz ZDA: SCC v njihovi pogodbi o obdelavi [Verjetno] | Podpišite DPA v nadzorni plošči ali na supabase.com/legal/dpa [Verjetno] |
 | Stripe Payments Europe Ltd. | plačila | Irska, deloma ZDA | Stripe je vključen v DPF, ima tudi SCC [Verjetno] | DPA je del pogodbe s Stripom, potrdite ga ob aktivaciji računa [Verjetno] |
 | Anthropic PBC | AI pomoč | ZDA | SCC (modula 2 in 3) v DPA, ki je del Commercial Terms [Verjetno] | Ob odprtju organizacije v konzoli sprejmete Commercial Terms; shranite PDF različice DPA |
 | 650 Industries (Expo) | dostava obvestil | ZDA | [Ugibam] preverite, ali Expo ponuja DPA | Če ga ne ponuja, je alternativa neposredno pošiljanje prek Apple APNs in Google FCM |

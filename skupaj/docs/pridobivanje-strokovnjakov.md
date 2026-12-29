@@ -65,7 +65,7 @@ mesecu pove, kaj je družinam pomagalo in kaj ne.
 >
 > Lep pozdrav,
 > [ime], Anamarija Škof s.p., [telefon]
-> Podatke hranimo v EU (Frankfurt). Politika zasebnosti: [povezava]
+> Podatke hranimo v EU (Irska). Politika zasebnosti: [povezava]
 
 Kaj prilagodite: ime mediatorja in kraj, dva termina, povezavo do politike zasebnosti, ko bo objavljena.
 **Ne pošiljajte, dokler politika zasebnosti ni pregledana**: strokovnjak bo prvo vprašal, kje so podatki otrok.
