@@ -158,6 +158,8 @@ export type Expense = {
   amount_cents: number;
   paid_by: string;
   payer_share_pct: number;
+  /** Točen znesek, ki ga krije drugi starš. Če je nastavljen, velja namesto odstotka. */
+  other_share_cents?: number | null;
   expense_date: string;
   receipt_path: string | null;
   status: 'pending' | 'approved' | 'rejected';

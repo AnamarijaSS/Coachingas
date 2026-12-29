@@ -6,7 +6,7 @@ import AccessBanner from '@/components/AccessBanner';
 import { Badge, Button, Card, ErrorText, Eyebrow, Field, H1, H2, Notice, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { formatDay } from '@/lib/dates';
-import { CATEGORIES, balanceFor, formatEur } from '@/lib/money';
+import { CATEGORIES, balanceFor, formatEur, otherShareCents, splitLabel } from '@/lib/money';
 import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
@@ -151,12 +151,19 @@ export default function Stroski() {
               <View style={{ flex: 1 }}>
                 <P>{e.description}</P>
                 <P small muted>
-                  {[child, cat, formatDay(e.expense_date), e.paid_by === userId ? 'plačali ste vi' : `plačnik: ${memberName(e.paid_by)}`, `razdelitev ${e.payer_share_pct} : ${100 - e.payer_share_pct}`]
+                  {[child, cat, formatDay(e.expense_date), e.paid_by === userId ? 'plačali ste vi' : `plačnik: ${memberName(e.paid_by)}`, `razdelitev ${splitLabel(e)}`]
                     .filter(Boolean)
                     .join(' · ')}
                 </P>
               </View>
-              <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink, flexShrink: 0 }}>{formatEur(e.amount_cents)}</Text>
+              <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
+                <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink }}>{formatEur(e.amount_cents)}</Text>
+                {otherShareCents(e) > 0 && (
+                  <Text style={{ fontSize: 12, color: colors.muted }}>
+                    {e.paid_by === userId ? `${otherName}: ${formatEur(otherShareCents(e))}` : `vaš del: ${formatEur(otherShareCents(e))}`}
+                  </Text>
+                )}
+              </View>
             </Row>
             <Row style={{ justifyContent: 'space-between' }}>
               <Badge label={status.label} tone={status.tone} />

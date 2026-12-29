@@ -419,3 +419,8 @@ reset role;
 insert into public.settlements (family_id, from_user, to_user, amount_cents, created_at) values (:'fam', pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'), 1700, now() - interval '8 days');
 select pg_temp.ok(public.auto_confirm_settlements() = 1, 'po 7 dneh brez odgovora se prejem potrdi samodejno');
 select pg_temp.ok((select auto from public.settlement_status x join public.settlements s on s.id = x.settlement_id where s.amount_cents = 1700), 'samodejna potrditev je označena');
+
+-- ---------------------------------------------------------------------------
+-- Razdelitev po dogovoru
+-- ---------------------------------------------------------------------------
+select pg_temp.fails($$ insert into public.expenses (family_id, paid_by, description, amount_cents, other_share_cents) values ((select id from public.families limit 1), (select id from auth.users where email = 'mama@test.si'), 'x', 1000, 1200) $$, 'drugi starš ne more kriti več od zneska');

@@ -23,11 +23,23 @@ export function parseEur(input: string): number | null {
  * Upošteva samo potrjene stroške in vračila, katerih prejem je potrjen.
  * Brez seznama potrjenih (`confirmed`) šteje vsa vračila.
  */
+/** Koliko centov stroška krije starš, ki ni plačal. */
+export function otherShareCents(e: Pick<Expense, 'amount_cents' | 'payer_share_pct' | 'other_share_cents'>): number {
+  if (e.other_share_cents != null) return e.other_share_cents;
+  return Math.round((e.amount_cents * (100 - e.payer_share_pct)) / 100);
+}
+
+/** Kratek opis razdelitve, na primer »50 : 50« ali »krije 30,00 €«. */
+export function splitLabel(e: Pick<Expense, 'amount_cents' | 'payer_share_pct' | 'other_share_cents'>): string {
+  if (e.other_share_cents != null) return `po dogovoru, ${formatEur(e.other_share_cents)} od ${formatEur(e.amount_cents)}`;
+  return `${e.payer_share_pct} : ${100 - e.payer_share_pct}`;
+}
+
 export function balanceFor(me: string, expenses: Expense[], settlements: Settlement[], confirmed?: Set<string>): number {
   let net = 0;
   for (const e of expenses) {
     if (e.status !== 'approved') continue;
-    const otherShare = Math.round((e.amount_cents * (100 - e.payer_share_pct)) / 100);
+    const otherShare = otherShareCents(e);
     net += e.paid_by === me ? otherShare : -otherShare;
   }
   for (const s of settlements) {

@@ -8,7 +8,7 @@ import { k, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
-import { formatEur } from '@/lib/money';
+import { formatEur, otherShareCents } from '@/lib/money';
 import { mislDneva } from '@/lib/misli';
 import { activitiesOn, driverFor, hhmm, inPrep, useSchool } from '@/lib/sola';
 import { PUSH_SUPPORTED } from '@/lib/push';
@@ -229,7 +229,7 @@ export default function Pregled() {
             ))}
           {myRole === 'parent' &&
             expensesForMe.map((x) => (
-              <LinkLine key={x.id} title={`Strošek za potrditev: ${x.description}, ${formatEur(x.amount_cents)}`} onPress={() => router.push('/stroski')} />
+              <LinkLine key={x.id} title={`Strošek za potrditev: ${x.description}, vaš del ${formatEur(otherShareCents(x))}`} onPress={() => router.push('/stroski')} />
             ))}
           {todo === 0 && <P small muted>Vse je urejeno. Ko vam drugi starš kaj pošlje, se pokaže tukaj.</P>}
           {(swapsMine.length > 0 || expensesMine.length > 0) && (
