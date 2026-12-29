@@ -1,0 +1,5 @@
+# Objava aplikacije Nestalong (Vercel, Root Directory = skupaj).
+# Ta datoteka nadomesti .vercelignore coaching strani v korenu repozitorija.
+node_modules/
+dist/
+.claude/
