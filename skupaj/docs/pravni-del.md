@@ -24,6 +24,7 @@ Besedilo politike zasebnosti: [politika-zasebnosti.md](politika-zasebnosti.md) (
 | Stripe Payments Europe Ltd. | plačila | Irska, deloma ZDA | Stripe je vključen v DPF, ima tudi SCC [Verjetno] | DPA je del pogodbe s Stripom, potrdite ga ob aktivaciji računa [Verjetno] |
 | Anthropic PBC | AI pomoč | ZDA | SCC (modula 2 in 3) v DPA, ki je del Commercial Terms [Verjetno] | Ob odprtju organizacije v konzoli sprejmete Commercial Terms; shranite PDF različice DPA |
 | 650 Industries (Expo) | dostava obvestil | ZDA | [Ugibam] preverite, ali Expo ponuja DPA | Če ga ne ponuja, je alternativa neposredno pošiljanje prek Apple APNs in Google FCM |
+| Vercel Inc. | gostovanje spletne različice, domena nestalong.app | ZDA, globalno omrežje | Vercel je vključen v DPF, ima tudi SCC [Verjetno] | DPA je del Vercelovih pogojev; pred objavo preverite vercel.com/legal/dpa [Verjetno] |
 | Apple, Google | dostava obvestil na telefon | ZDA | DPF [Verjetno] | Nič posebnega; obvestila ne vsebujejo vsebine |
 | ponudnik e-pošte (SMTP) | potrditev računa, novo geslo | izberite EU ponudnika | | Vpišite v politiko |
 

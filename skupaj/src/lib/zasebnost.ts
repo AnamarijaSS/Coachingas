@@ -10,7 +10,7 @@ export const PRIVACY_SECTIONS: { title: string; items: string[] }[] = [
   {
     "title": "Kdo upravlja vaše podatke",
     "items": [
-      "Upravljavec podatkov v aplikaciji Nestalong je [IME PODJETJA], [NASLOV], matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST]."
+      "Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Dol 160, 2223 Jurovski Dol, Slovenija, matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST]."
     ]
   },
   {
@@ -58,7 +58,7 @@ export const PRIVACY_SECTIONS: { title: string; items: string[] }[] = [
       "Anthropic PBC (ZDA): AI pomoč, samo če ste jo vklopili.",
       "650 Industries Inc. (Expo, ZDA) ter Apple in Google: dostava obvestil na telefon. Obvestila ne vsebujejo besedila sporočil.",
       "[PONUDNIK E-POŠTE]: e-pošta za potrditev računa in novo geslo.",
-      "[PONUDNIK GOSTOVANJA SPLETNE STRANI]: objava spletne različice aplikacije.",
+      "Vercel Inc. (ZDA): objava spletne različice aplikacije.",
       "Z vsemi imamo pogodbo o obdelavi osebnih podatkov. Smejo jih obdelovati samo po naših navodilih."
     ]
   },

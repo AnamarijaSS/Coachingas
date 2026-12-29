@@ -7,7 +7,7 @@ da aplikacija novo različico ponudi v sprejem.
 
 ## 1. Kdo upravlja vaše podatke
 
-Upravljavec podatkov v aplikaciji Nestalong je [IME PODJETJA], [NASLOV], matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST].
+Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Dol 160, 2223 Jurovski Dol, Slovenija, matična številka [MATIČNA ŠTEVILKA]. Za vprašanja o zasebnosti in uveljavljanje pravic pišite na [E-NASLOV ZA ZASEBNOST].
 
 ## 2. Katere podatke obdelujemo
 
@@ -47,7 +47,7 @@ Upravljavec podatkov v aplikaciji Nestalong je [IME PODJETJA], [NASLOV], matičn
 - Anthropic PBC (ZDA): AI pomoč, samo če ste jo vklopili.
 - 650 Industries Inc. (Expo, ZDA) ter Apple in Google: dostava obvestil na telefon. Obvestila ne vsebujejo besedila sporočil.
 - [PONUDNIK E-POŠTE]: e-pošta za potrditev računa in novo geslo.
-- [PONUDNIK GOSTOVANJA SPLETNE STRANI]: objava spletne različice aplikacije.
+- Vercel Inc. (ZDA): objava spletne različice aplikacije.
 - Z vsemi imamo pogodbo o obdelavi osebnih podatkov. Smejo jih obdelovati samo po naših navodilih.
 
 ## 6. Prenos podatkov izven EU

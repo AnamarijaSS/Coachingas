@@ -1,7 +1,7 @@
 # Pridobivanje strokovnjakov: načrt in gradiva
 
 Pripravljeno 17. 12. 2026 za pilot Nestalong. Vse, kar je tu, je osnutek: pred pošiljanjem ga preberete
-vi in ga pošljete v imenu Simon Škof s.p.
+vi in ga pošljete v imenu Anamarija Škof s.p.
 
 Oznake: **[Gotovo]** iz vira, **[Verjetno]** sklep iz več virov, **[Ugibam]** predpostavka.
 
@@ -64,7 +64,7 @@ mesecu pove, kaj je družinam pomagalo in kaj ne.
 > Ali bi si vzeli 20 minut za predstavitev, v živo ali po videu? Predlagam [dva termina].
 >
 > Lep pozdrav,
-> [ime], Simon Škof s.p., [telefon]
+> [ime], Anamarija Škof s.p., [telefon]
 > Podatke hranimo v EU (Frankfurt). Politika zasebnosti: [povezava]
 
 Kaj prilagodite: ime mediatorja in kraj, dva termina, povezavo do politike zasebnosti, ko bo objavljena.
@@ -125,4 +125,4 @@ priporočita 2 do 3. To je 6 do 9 družin v pilotu, kar ustreza načrtu (6 slove
 - **Pošiljati e-pošte ali klicati v vašem imenu brez vaše odobritve.** Lahko pa po vaši izbiri prejemnikov
   pripravim osnutke v vašem Gmailu, ki jih pregledate in pošljete sami.
 - **Graditi zaupanja.** Strokovnjak bo priporočil aplikacijo osebi, ki jo pozna. Prvi stik po e-pošti je
-  le začetek; predstavitev v živo opravite vi ali Simon Škof.
+  le začetek; predstavitev v živo opravite vi.
