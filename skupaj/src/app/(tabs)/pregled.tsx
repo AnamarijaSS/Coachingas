@@ -9,10 +9,11 @@ import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
 import { formatEur } from '@/lib/money';
+import { mislDneva } from '@/lib/misli';
 import { activitiesOn, driverFor, hhmm, inPrep, useSchool } from '@/lib/sola';
 import { PUSH_SUPPORTED } from '@/lib/push';
 import { errorText, supabase } from '@/lib/supabase';
-import { colors, radius, shadow } from '@/lib/theme';
+import { colors, fonts, radius, shadow } from '@/lib/theme';
 import type { AppNotification, EventRow, Expense, FamilyStats, Override, Schedule, SwapRequest } from '@/lib/types';
 
 type Handover = { day: string; to: string } | null;
@@ -33,6 +34,7 @@ export default function Pregled() {
 
   const isPrivate = myRole === 'parent' || myRole === 'observer';
   const today = todayIso();
+  const misel = mislDneva();
   const school = useSchool(family?.id);
   const loadSchool = school.load;
 
@@ -162,6 +164,9 @@ export default function Pregled() {
       <View style={{ gap: 4 }}>
         <Eyebrow>{formatDay(today)}</Eyebrow>
         <H1>{myName ? `${greeting}, ${myName}` : greeting}</H1>
+        <View accessibilityLabel={`Misel dneva: ${misel}`} style={{ flexDirection: 'row', gap: 10, marginTop: 8, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: colors.accentSoftBorder }}>
+          <Text style={{ flex: 1, ...(Platform.OS === 'web' ? { fontFamily: fonts.heading } : {}), fontStyle: 'italic', fontSize: 17, lineHeight: 24, color: colors.muted }}>{misel}</Text>
+        </View>
       </View>
       <AccessBanner showTrial />
       <ErrorText>{error}</ErrorText>
