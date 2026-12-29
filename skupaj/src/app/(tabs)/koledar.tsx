@@ -6,6 +6,7 @@ import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from 
 import { pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
+import { activitiesOn, driverFor, hhmm, useSchool } from '@/lib/sola';
 import { MONTHS, WEEKDAYS_SHORT, formatDay, formatTime, monthGrid, toIso, todayIso } from '@/lib/dates';
 import { holidayName } from '@/lib/holidays';
 import { markSeen } from '@/lib/seen';
@@ -26,6 +27,8 @@ export default function Koledar() {
   const [upcoming, setUpcoming] = useState<EventRow[]>([]);
   const [selected, setSelected] = useState<string>(todayIso());
   const [error, setError] = useState('');
+  const school = useSchool(family?.id);
+  const loadSchool = school.load;
 
   const cells = useMemo(() => monthGrid(year, month), [year, month]);
 
@@ -70,7 +73,8 @@ export default function Koledar() {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load]),
+      loadSchool();
+    }, [load, loadSchool]),
   );
 
   function shiftMonth(delta: number) {
@@ -207,7 +211,15 @@ export default function Koledar() {
             Obisk {visitTime(v)} · {v.parent === userId ? 'otroci so pri vas' : `otroci so ${pri(memberName(v.parent))}`}
           </P>
         ))}
-        {selectedEvents.length === 0 && selectedVisits.length === 0 && <P small muted>Ta dan ni dogodkov.</P>}
+        {activitiesOn(selected, school.activities).map((a) => {
+          const { driver } = driverFor(a, selected, school.drivers, schedules, overrides);
+          return (
+            <P key={a.id} small>
+              {hhmm(a.start_time)} · {a.title} · pelje {driver === userId ? 'vi' : driver ? memberName(driver) : 'še ni dogovorjeno'}
+            </P>
+          );
+        })}
+        {selectedEvents.length === 0 && selectedVisits.length === 0 && activitiesOn(selected, school.activities).length === 0 && <P small muted>Ta dan ni dogodkov.</P>}
         {selectedEvents.map((e) => (
           <P key={e.id} small>
             {formatTime(e.starts_at)} · {e.title}

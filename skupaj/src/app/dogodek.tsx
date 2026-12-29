@@ -10,17 +10,22 @@ const CATS: { id: EventRow['category']; label: string }[] = [
   { id: 'handover', label: 'Predaja' },
   { id: 'health', label: 'Zdravje' },
   { id: 'school', label: 'Šola, vrtec' },
+  { id: 'test', label: 'Test, preverjanje' },
+  { id: 'performance', label: 'Nastop, tekma' },
   { id: 'activity', label: 'Krožek' },
   { id: 'other', label: 'Drugo' },
 ];
 
 export default function Dogodek() {
-  const params = useLocalSearchParams<{ day?: string }>();
+  const params = useLocalSearchParams<{ day?: string; kind?: string }>();
+  const initialKind = (['test', 'performance'].includes(params.kind ?? '') ? params.kind : 'other') as EventRow['category'];
   const { family, userId, otherParent, children, memberName, canWrite } = useApp();
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<EventRow['category']>('other');
+  const [category, setCategory] = useState<EventRow['category']>(initialKind);
+  const [subject, setSubject] = useState('');
+  const [prepDays, setPrepDays] = useState(3);
   const [date, setDate] = useState(formatUserDate(params.day ?? todayIso()));
-  const [time, setTime] = useState('16.00');
+  const [time, setTime] = useState(initialKind === 'test' ? '08.00' : '16.00');
   const [childId, setChildId] = useState<string | null>(null);
   const [responsible, setResponsible] = useState<string | null>(userId);
   const [location, setLocation] = useState('');
@@ -31,7 +36,9 @@ export default function Dogodek() {
   async function save() {
     setError('');
     if (!family) return;
-    if (!title.trim()) return setError('Vpišite naslov dogodka.');
+    const isTest = category === 'test';
+    const finalTitle = title.trim() || (isTest && subject.trim() ? `Test: ${subject.trim()}` : '');
+    if (!finalTitle) return setError(isTest ? 'Vpišite predmet, na primer matematika.' : 'Vpišite naslov dogodka.');
     const iso = parseUserDate(date);
     if (!iso) return setError('Datum vpišite kot 9. 12. 2026.');
     const m = time.trim().match(/^(\d{1,2})[.:](\d{2})$/);
@@ -41,11 +48,13 @@ export default function Dogodek() {
     setBusy(true);
     const { error: e } = await supabase.from('events').insert({
       family_id: family.id,
-      title: title.trim(),
+      title: finalTitle,
       category,
+      subject: isTest ? subject.trim() : '',
+      prep_days: isTest ? prepDays : 0,
       starts_at: at.toISOString(),
       child_id: childId,
-      responsible_id: responsible,
+      responsible_id: isTest ? null : responsible,
       location: location.trim(),
       notes: notes.trim(),
     });
@@ -58,12 +67,39 @@ export default function Dogodek() {
 
   return (
     <Screen>
-      <Field label="Naslov" value={title} onChangeText={setTitle} placeholder="npr. Pediater, Tim" />
       <Row>
         {CATS.map((c) => (
-          <Chip key={c.id} label={c.label} selected={category === c.id} onPress={() => setCategory(c.id)} />
+          <Chip
+            key={c.id}
+            label={c.label}
+            selected={category === c.id}
+            onPress={() => {
+              setCategory(c.id);
+              if (c.id === 'test' && time === '16.00') setTime('08.00');
+            }}
+          />
         ))}
       </Row>
+      {category === 'test' ? (
+        <>
+          <Field label="Predmet" value={subject} onChangeText={setSubject} placeholder="npr. matematika" />
+          <Field label="Kaj bo na testu (neobvezno)" value={title} onChangeText={setTitle} placeholder="npr. Test: ulomki" />
+          <P small>Koliko dni prej naj se začne priprava?</P>
+          <Row>
+            {[0, 1, 2, 3, 5, 7].map((n) => (
+              <Chip key={n} label={n === 0 ? 'brez' : n === 1 ? '1 dan' : n === 2 ? '2 dni' : `${n} dni`} selected={prepDays === n} onPress={() => setPrepDays(n)} />
+            ))}
+          </Row>
+          <P small muted>Staršu, pri katerem je otrok na prvi dan priprave, pošljemo opomnik. Večer pred testom še enega.</P>
+        </>
+      ) : (
+        <Field
+          label="Naslov"
+          value={title}
+          onChangeText={setTitle}
+          placeholder={category === 'performance' ? 'npr. Božični nastop, tekma' : 'npr. Pediater, Tim'}
+        />
+      )}
       <Field label="Datum" value={date} onChangeText={setDate} hint="Na primer 9. 12. 2026" />
       <Field label="Ura" value={time} onChangeText={setTime} hint="Na primer 16.00" />
       <P small>Otrok</P>
@@ -73,8 +109,8 @@ export default function Dogodek() {
           <Chip key={c.id} label={c.name} selected={childId === c.id} onPress={() => setChildId(c.id)} />
         ))}
       </Row>
-      <P small>Kdo pelje ali je odgovoren</P>
-      <Row>
+      {category !== 'test' && <P small>{category === 'performance' ? 'Kdo pelje' : 'Kdo pelje ali je odgovoren'}</P>}
+      {category !== 'test' && <Row>
         <Chip label="Jaz" selected={responsible === userId} onPress={() => setResponsible(userId)} />
         {otherParent && (
           <Chip
@@ -84,7 +120,7 @@ export default function Dogodek() {
           />
         )}
         <Chip label="Oba" selected={responsible === null} onPress={() => setResponsible(null)} />
-      </Row>
+      </Row>}
       <Field label="Kraj" value={location} onChangeText={setLocation} />
       <Field label="Opombe" value={notes} onChangeText={setNotes} multiline />
       <ErrorText>{error}</ErrorText>

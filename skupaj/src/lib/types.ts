@@ -105,12 +105,32 @@ export type EventRow = {
   family_id: string;
   child_id: string | null;
   title: string;
-  category: 'handover' | 'health' | 'school' | 'activity' | 'other';
+  category: 'handover' | 'health' | 'school' | 'activity' | 'other' | 'test' | 'performance';
   starts_at: string;
   location: string;
   responsible_id: string | null;
   notes: string;
+  subject?: string;
+  prep_days?: number;
+  result?: string;
 };
+
+export type Attendance = { event_id: string; family_id: string; user_id: string; status: 'pridem' | 'ne_morem' };
+
+export type RecurringActivity = {
+  id: string;
+  family_id: string;
+  child_id: string | null;
+  title: string;
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  location: string;
+  start_date: string;
+  end_date: string | null;
+};
+
+export type ActivityDriver = { activity_id: string; family_id: string; day: string; driver_id: string | null };
 
 export type Topic = 'general' | 'health' | 'school' | 'expenses' | 'schedule';
 

@@ -29,7 +29,7 @@ const APP_URL = Deno.env.get("APP_URL") ?? "https://nestalong.app";
 // Te gredo po e-pošti vedno in takoj: zadevajo naročnino in denar.
 const ACCOUNT_KINDS = new Set(["trial_end", "renewal"]);
 // Pri teh je besedilo nevtralno in ga lahko pokažemo v e-pošti; pri drugih samo naslov.
-const BODY_KINDS = new Set(["trial_end", "renewal", "handover", "swap_wait"]);
+const BODY_KINDS = new Set(["trial_end", "renewal", "handover", "swap_wait", "test_prep", "activity"]);
 
 function localDate(now = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Ljubljana" }).format(now);
@@ -193,6 +193,8 @@ if (import.meta.main) Deno.serve(async (req) => {
 
   const { data: created, error: remErr } = await admin.rpc("generate_reminders");
   if (remErr) return json({ error: remErr.message }, 500);
+  const { error: schoolErr } = await admin.rpc("generate_school_reminders");
+  if (schoolErr) console.error(schoolErr.message);
 
   let mail: { emailed: number; skipped?: string } = { emailed: 0 };
   try {

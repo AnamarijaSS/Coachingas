@@ -8,6 +8,7 @@ import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
 import { formatEur } from '@/lib/money';
+import { activitiesOn, driverFor, hhmm, inPrep, useSchool } from '@/lib/sola';
 import { PUSH_SUPPORTED } from '@/lib/push';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors, radius, shadow } from '@/lib/theme';
@@ -31,6 +32,8 @@ export default function Pregled() {
 
   const isPrivate = myRole === 'parent' || myRole === 'observer';
   const today = todayIso();
+  const school = useSchool(family?.id);
+  const loadSchool = school.load;
 
   const load = useCallback(async () => {
     if (!family || !userId) return;
@@ -88,10 +91,35 @@ export default function Pregled() {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load]),
+      loadSchool();
+    }, [load, loadSchool]),
   );
 
   const who = schedule === undefined ? undefined : parentOn(today, schedules, overrides);
+
+  // Ta teden v šoli: vaja danes, testi v 7 dneh, treningi danes in jutri, nastopi brez odgovora.
+  const childName = (id: string | null) => children.find((c) => c.id === id)?.name ?? 'Otroci';
+  const dayWord = (d: string) => (d === today ? 'danes' : d === addDays(today, 1) ? 'jutri' : formatDay(d));
+  const schoolItems: string[] = [];
+  for (const e of school.tests) {
+    const d = toIso(new Date(e.starts_at));
+    if (d < today || d > addDays(today, 7)) continue;
+    const subj = e.subject ? ` iz predmeta ${e.subject}` : '';
+    if (inPrep(e, today) && parentOn(today, school.schedules, school.overrides) === userId) schoolItems.push(`${childName(e.child_id)}: vaja za test${subj}, test ${dayWord(d)}`);
+    else schoolItems.push(`${childName(e.child_id)}: test${subj}, ${dayWord(d)}`);
+  }
+  for (const d of [today, addDays(today, 1)]) {
+    for (const a of activitiesOn(d, school.activities)) {
+      const { driver } = driverFor(a, d, school.drivers, school.schedules, school.overrides);
+      schoolItems.push(`${a.title} ${dayWord(d)} ob ${hhmm(a.start_time)} · pelje ${driver === userId ? 'vi' : driver ? memberName(driver) : 'še ni dogovorjeno'}`);
+    }
+  }
+  for (const e of school.performances) {
+    const d = toIso(new Date(e.starts_at));
+    if (d < today || d > addDays(today, 14)) continue;
+    const answered = school.attendance.some((x) => x.event_id === e.id && x.user_id === userId);
+    schoolItems.push(`${e.title}, ${dayWord(d)}${answered ? '' : ': ali pridete?'}`);
+  }
   let handover: Handover = null;
   if (schedule) {
     for (let i = 1; i <= 21; i++) {
@@ -202,6 +230,18 @@ export default function Pregled() {
               Na odgovor čaka: {[swapsMine.length && `prošenj ${swapsMine.length}`, expensesMine.length && `stroškov ${expensesMine.length}`].filter(Boolean).join(', ')}.
             </P>
           )}
+        </Card>
+      )}
+
+      {schoolItems.length > 0 && (
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <H2>Ta teden v šoli</H2>
+            <Button variant="link" title="Vse ›" onPress={() => router.push('/sola')} />
+          </Row>
+          {schoolItems.slice(0, 4).map((x, i) => (
+            <LinkLine key={i} title={x} onPress={() => router.push('/sola')} />
+          ))}
         </Card>
       )}
 

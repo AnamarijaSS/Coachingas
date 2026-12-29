@@ -377,3 +377,25 @@ select pg_temp.ok(public.parent_on(:'fam', date '2030-01-20') = pg_temp.uid('mam
 select pg_temp.ok(public.parent_on(:'fam', date '2030-02-10') = pg_temp.uid('oce@test.si'), 'od začetka novega urnika velja novi urnik');
 select pg_temp.ok(public.k_label('Oče') = 'k očetu', 'oznaka Oče se pravilno sklanja');
 select pg_temp.ok(public.k_label('Ana') = 'k drugemu staršu (Ana)', 'ime se ne sklanja napačno');
+
+-- ---------------------------------------------------------------------------
+-- Šolske obveznosti: priprava na test, prevoz na trening
+-- ---------------------------------------------------------------------------
+insert into public.events (family_id, title, category, subject, prep_days, starts_at, created_by)
+  values (:'fam', 'Test', 'test', 'matematika', 3, timestamptz '2030-01-21 08:00 Europe/Ljubljana', pg_temp.uid('mama@test.si'));
+select pg_temp.ok(public.generate_school_reminders(timestamptz '2030-01-17 09:00 Europe/Ljubljana') = 0, 'pred začetkom priprave ni opomnika');
+select pg_temp.ok(public.generate_school_reminders(timestamptz '2030-01-18 09:00 Europe/Ljubljana') = 1, 'prvi dan priprave dobi opomnik starš, pri katerem je otrok');
+select pg_temp.ok((select count(*) = 1 from public.notifications where kind = 'test_prep' and user_id = pg_temp.uid('mama@test.si')), 'opomnik za pripravo gre mami');
+select pg_temp.ok(public.generate_school_reminders(timestamptz '2030-01-18 10:00 Europe/Ljubljana') = 0, 'opomnik za pripravo se ne ponovi');
+insert into public.recurring_activities (family_id, title, weekdays, start_time, start_date, created_by)
+  values (:'fam', 'trening', array[2]::smallint[], '17:00', date '2030-01-01', pg_temp.uid('mama@test.si'));
+select pg_temp.ok(public.activity_driver((select id from public.recurring_activities where title = 'trening'), date '2030-01-22') = pg_temp.uid('mama@test.si'), 'brez dogovora pelje starš, pri katerem je otrok');
+insert into public.activity_drivers (activity_id, family_id, day, driver_id, set_by)
+  values ((select id from public.recurring_activities where title = 'trening'), :'fam', date '2030-01-22', pg_temp.uid('oce@test.si'), pg_temp.uid('mama@test.si'));
+select pg_temp.ok(public.activity_driver((select id from public.recurring_activities where title = 'trening'), date '2030-01-22') = pg_temp.uid('oce@test.si'), 'dogovorjen prevoz ima prednost');
+select pg_temp.ok(public.generate_school_reminders(timestamptz '2030-01-21 18:00 Europe/Ljubljana') = 1, 'večer pred treningom dobi opomnik tisti, ki pelje');
+select pg_temp.ok((select count(*) = 1 from public.notifications where kind = 'activity' and title like 'Jutri%' and user_id = pg_temp.uid('oce@test.si')), 'opomnik za prevoz gre očetu');
+update public.activity_drivers set driver_id = pg_temp.uid('oce@test.si'), set_by = pg_temp.uid('mama@test.si') where day = date '2030-01-22';
+insert into public.activity_drivers (activity_id, family_id, day, driver_id, set_by)
+  values ((select id from public.recurring_activities where title = 'trening'), :'fam', date '2030-01-29', pg_temp.uid('oce@test.si'), pg_temp.uid('mama@test.si'));
+select pg_temp.ok((select count(*) = 2 from public.notifications where title like 'Prošnja za prevoz%' and user_id = pg_temp.uid('oce@test.si')), 'prošnja za prevoz obvesti drugega starša');

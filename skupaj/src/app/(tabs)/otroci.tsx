@@ -108,6 +108,10 @@ export default function Otroci() {
         );
       })}
 
+      {children.length > 0 && (
+        <Button variant="secondary" title="Šola in dejavnosti: testi, nastopi, treningi" onPress={() => router.push('/sola')} />
+      )}
+
       {canWrite &&
         (adding ? (
           <Card>
