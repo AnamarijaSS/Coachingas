@@ -195,6 +195,8 @@ if (import.meta.main) Deno.serve(async (req) => {
   if (remErr) return json({ error: remErr.message }, 500);
   const { error: schoolErr } = await admin.rpc("generate_school_reminders");
   if (schoolErr) console.error(schoolErr.message);
+  const { error: settleErr } = await admin.rpc("auto_confirm_settlements");
+  if (settleErr) console.error(settleErr.message);
 
   let mail: { emailed: number; skipped?: string } = { emailed: 0 };
   try {

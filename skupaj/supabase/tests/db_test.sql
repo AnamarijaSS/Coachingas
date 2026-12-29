@@ -399,3 +399,23 @@ update public.activity_drivers set driver_id = pg_temp.uid('oce@test.si'), set_b
 insert into public.activity_drivers (activity_id, family_id, day, driver_id, set_by)
   values ((select id from public.recurring_activities where title = 'trening'), :'fam', date '2030-01-29', pg_temp.uid('oce@test.si'), pg_temp.uid('mama@test.si'));
 select pg_temp.ok((select count(*) = 2 from public.notifications where title like 'Prošnja za prevoz%' and user_id = pg_temp.uid('oce@test.si')), 'prošnja za prevoz obvesti drugega starša');
+
+-- ---------------------------------------------------------------------------
+-- Potrditev prejema vračila
+-- ---------------------------------------------------------------------------
+select pg_temp.login('mama@test.si'); set role authenticated;
+insert into public.settlements (family_id, to_user, amount_cents) values (:'fam', pg_temp.uid('oce@test.si'), 2500);
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.notifications where kind = 'settlement' and user_id = pg_temp.uid('oce@test.si')), 'prejemnik dobi prošnjo za potrditev prejema');
+select pg_temp.ok(not exists (select 1 from public.settlement_status x join public.settlements s on s.id = x.settlement_id where s.amount_cents = 2500), 'novo vračilo čaka na potrditev');
+select pg_temp.login('mama@test.si'); set role authenticated;
+select pg_temp.fails($$ select public.decide_settlement((select id from public.settlements where amount_cents = 2500), true) $$, 'plačnik ne more sam potrditi prejema');
+reset role;
+select pg_temp.login('oce@test.si'); set role authenticated;
+select pg_temp.ok(public.decide_settlement((select id from public.settlements where amount_cents = 2500), false) = 'disputed', 'prejemnik lahko označi, da denarja ni prejel');
+select pg_temp.ok(public.decide_settlement((select id from public.settlements where amount_cents = 2500), true) = 'confirmed', 'kasneje lahko prejem potrdi');
+select pg_temp.fails($$ select public.decide_settlement((select id from public.settlements where amount_cents = 2500), false) $$, 'potrjenega prejema ni mogoče preklicati');
+reset role;
+insert into public.settlements (family_id, from_user, to_user, amount_cents, created_at) values (:'fam', pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'), 1700, now() - interval '8 days');
+select pg_temp.ok(public.auto_confirm_settlements() = 1, 'po 7 dneh brez odgovora se prejem potrdi samodejno');
+select pg_temp.ok((select auto from public.settlement_status x join public.settlements s on s.id = x.settlement_id where s.amount_cents = 1700), 'samodejna potrditev je označena');

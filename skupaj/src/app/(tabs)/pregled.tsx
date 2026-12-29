@@ -2,6 +2,7 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
+import RelationCard from '@/components/RelationCard';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
 import { k, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
@@ -17,7 +18,7 @@ import type { AppNotification, EventRow, Expense, FamilyStats, Override, Schedul
 type Handover = { day: string; to: string } | null;
 
 export default function Pregled() {
-  const { family, userId, myRole, canWrite, memberName, members, children, otherParent, aiConsented } = useApp();
+  const { family, userId, myRole, canWrite, memberName, members, children, otherParent, aiConsented, relation } = useApp();
   const [schedule, setSchedule] = useState<Schedule | null | undefined>(undefined);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
@@ -164,6 +165,7 @@ export default function Pregled() {
       </View>
       <AccessBanner showTrial />
       <ErrorText>{error}</ErrorText>
+      {myRole === 'parent' && relation === null && <RelationCard />}
 
       <Card style={{ backgroundColor: heroBg, borderColor: heroBorder, padding: 22, gap: 14 }}>
         <Text style={styles.heroLabel}>Danes</Text>

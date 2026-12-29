@@ -17,7 +17,7 @@ import type { Message, MessageRead, Topic } from '@/lib/types';
 
 
 export default function Sporocila() {
-  const { family, userId, canWrite, memberName, aiAvailable, peerAi, can, lowContact, topicRequired } = useApp();
+  const { family, userId, canWrite, memberName, aiAvailable, peerAi, can, lowContact, topicRequired, toneCheck } = useApp();
   // Če drugi starš skriva čas branja, baza vrne samo »prebrano«, brez časa.
   const showReads = can('standard');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -81,7 +81,7 @@ export default function Sporocila() {
     setError('');
     const body = text.trim();
     if (!body || !family) return;
-    if (!skipCheck) {
+    if (!skipCheck && toneCheck) {
       const tone = checkTone(body);
       if (!tone.ok) return setWarning(tone.reasons);
     }

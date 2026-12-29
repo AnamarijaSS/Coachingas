@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { Button, Card, Chip, ErrorText, H2, Notice, P, Row, Screen } from '@/components/ui';
+import { RelationOptions } from '@/components/RelationCard';
 import { useApp } from '@/lib/app-state';
 import { PUSH_SUPPORTED, registerPush } from '@/lib/push';
 import { errorText, supabase } from '@/lib/supabase';
@@ -17,6 +18,8 @@ const DEFAULTS: Omit<NotificationPrefs, 'user_id'> = {
   ai_enabled: false,
   manj_stika: false,
   teme_obvezne: false,
+  odnos: null,
+  preveri_ton: true,
 };
 
 const MODES: { id: NotificationPrefs['messages_mode']; label: string; hint: string }[] = [
@@ -93,6 +96,19 @@ export default function Nastavitve() {
 
   return (
     <Screen>
+      {myRole === 'parent' && (
+        <Card>
+          <H2>Vajin odnos</H2>
+          <P small muted>Vidite samo vi. Izbira nastavi opozorilo na ton; vse lahko spremenite tudi posebej.</P>
+          <RelationOptions value={prefs.odnos ?? null} onChange={(o) => change({ odnos: o, preveri_ton: o !== 'sodelujeva' })} />
+          <ToggleRow
+            title="Opozorilo na oster ton"
+            detail="Pred pošiljanjem vas opozorimo, če bi sporočilo lahko zvenelo ostreje, kot želite. Pregled poteka na telefonu, brez AI."
+            value={prefs.preveri_ton !== false}
+            onChange={(v) => change({ preveri_ton: v })}
+          />
+        </Card>
+      )}
       {myRole === 'parent' && (
         <Card>
           <ToggleRow

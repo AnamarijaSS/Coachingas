@@ -20,9 +20,10 @@ export function parseEur(input: string): number | null {
 
 /**
  * Koliko drugi starš dolguje meni (pozitivno) ali jaz njemu (negativno).
- * Upošteva samo potrjene stroške in vse poravnave.
+ * Upošteva samo potrjene stroške in vračila, katerih prejem je potrjen.
+ * Brez seznama potrjenih (`confirmed`) šteje vsa vračila.
  */
-export function balanceFor(me: string, expenses: Expense[], settlements: Settlement[]): number {
+export function balanceFor(me: string, expenses: Expense[], settlements: Settlement[], confirmed?: Set<string>): number {
   let net = 0;
   for (const e of expenses) {
     if (e.status !== 'approved') continue;
@@ -30,6 +31,7 @@ export function balanceFor(me: string, expenses: Expense[], settlements: Settlem
     net += e.paid_by === me ? otherShare : -otherShare;
   }
   for (const s of settlements) {
+    if (confirmed && !confirmed.has(s.id)) continue;
     if (s.from_user === me) net += s.amount_cents;
     else if (s.to_user === me) net -= s.amount_cents;
   }

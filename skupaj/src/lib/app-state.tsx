@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { supabase } from './supabase';
 import type { Child, Family, Member, PlanId, PlanInfo, Role, Subscription } from './types';
 
+export type Relation = 'sodelujeva' | 'tezko' | 'razhod';
+
 type AppState = {
   loading: boolean;
   session: Session | null;
@@ -30,6 +32,10 @@ type AppState = {
   aiAvailable: boolean;
   /** Uporabnik je dal soglasje za AI pomoč (ne glede na naročnino). */
   aiConsented: boolean;
+  /** Opozorilo na ostrejši ton pred pošiljanjem. */
+  toneCheck: boolean;
+  /** Kako starš sam opiše odnos (zasebno). */
+  relation: Relation | null;
   /** Drugi starš uporablja AI pomoč (pogoj za bistvo njegovih sporočil). */
   peerAi: boolean;
   /** Prijavljen uporabnik še ni sprejel trenutne politike zasebnosti. */
@@ -64,6 +70,8 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
   const [topicRequired, setTopicRequired] = useState(false);
   const [aiGlobal, setAiGlobal] = useState(true);
   const [aiConsented, setAiConsented] = useState(false);
+  const [toneCheck, setToneCheck] = useState(true);
+  const [relation, setRelation] = useState<Relation | null>(null);
   const [aiUsers, setAiUsers] = useState<string[]>([]);
   const [privacy, setPrivacy] = useState<{ current: string | null; accepted: string | null }>({ current: null, accepted: null });
 
@@ -91,13 +99,15 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         supabase.from('subscriptions').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('family_members').select('family_id, families(id, name, created_by)').eq('user_id', userId).limit(1),
         supabase.from('app_settings').select('key, value').in('key', ['plans', 'ai_enabled', 'privacy_version']),
-        supabase.from('notification_prefs').select('ai_enabled, ai_consent_at, manj_stika').eq('user_id', userId).maybeSingle(),
+        supabase.from('notification_prefs').select('ai_enabled, ai_consent_at, manj_stika, odnos, preveri_ton').eq('user_id', userId).maybeSingle(),
       ]);
       const { data: me } = await supabase.from('profiles').select('privacy_version').eq('id', userId).maybeSingle();
       setSubscription((subRes.data as Subscription) ?? null);
       const setting = (k: string) => settingsRes.data?.find((r) => r.key === k)?.value;
       if (Array.isArray(setting('plans'))) setPlans(setting('plans') as PlanInfo[]);
       setLowContact(!!prefsRes.data?.manj_stika);
+      setToneCheck(prefsRes.data?.preveri_ton !== false);
+      setRelation((prefsRes.data?.odnos as Relation | null | undefined) ?? null);
       setAiGlobal(setting('ai_enabled') !== false);
       setAiConsented(!!prefsRes.data?.ai_enabled && !!prefsRes.data?.ai_consent_at);
       setPrivacy({ current: (setting('privacy_version') as string | undefined) ?? null, accepted: me?.privacy_version ?? null });
@@ -156,6 +166,8 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       canWrite,
       aiAvailable: canWrite && aiGlobal && aiConsented && can('standard'),
       aiConsented,
+      toneCheck,
+      relation,
       peerAi: aiUsers.some((id) => id !== userId),
       needsPrivacy: !!userId && !!privacy.current && privacy.accepted !== privacy.current,
       otherParent: members.find((m) => m.role === 'parent' && m.user_id !== userId) ?? null,
@@ -172,7 +184,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         return m?.label || m?.profile?.display_name || 'Član';
       },
     };
-  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, plans, lowContact, topicRequired, aiGlobal, aiConsented, aiUsers, privacy, refresh]);
+  }, [authReady, loadedFor, session, userId, subscription, family, members, kids, plans, lowContact, topicRequired, aiGlobal, aiConsented, toneCheck, relation, aiUsers, privacy, refresh]);
 
   return <Ctx.Provider value={value}>{content}</Ctx.Provider>;
 }

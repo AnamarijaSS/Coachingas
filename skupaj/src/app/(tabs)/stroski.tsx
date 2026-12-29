@@ -3,19 +3,20 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
-import { Badge, Button, Card, ErrorText, Eyebrow, Field, H1, H2, P, Row, Screen } from '@/components/ui';
+import { Badge, Button, Card, ErrorText, Eyebrow, Field, H1, H2, Notice, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { formatDay } from '@/lib/dates';
 import { CATEGORIES, balanceFor, formatEur } from '@/lib/money';
 import { markSeen } from '@/lib/seen';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors, radius } from '@/lib/theme';
-import type { Expense, Settlement } from '@/lib/types';
+import type { Expense, Settlement, SettlementStatus } from '@/lib/types';
 
 export default function Stroski() {
   const { family, userId, canWrite, memberName, otherParent, children } = useApp();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
+  const [statuses, setStatuses] = useState<Map<string, SettlementStatus>>(new Map());
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -24,13 +25,15 @@ export default function Stroski() {
 
   const load = useCallback(async () => {
     if (!family) return;
-    const [e, s] = await Promise.all([
+    const [e, s, st] = await Promise.all([
       supabase.from('expenses').select('*').eq('family_id', family.id).order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(300),
       supabase.from('settlements').select('*').eq('family_id', family.id).order('created_at', { ascending: false }),
+      supabase.from('settlement_status').select('settlement_id, status, auto, decided_at').eq('family_id', family.id),
     ]);
+    setStatuses(new Map(((st.data ?? []) as SettlementStatus[]).map((x) => [x.settlement_id, x])));
     if (e.error || s.error) setError(errorText(e.error || s.error));
     setExpenses((e.data ?? []) as Expense[]);
-    markSeen(['expense', 'expense_decided', 'expense_wait']);
+    markSeen(['expense', 'expense_decided', 'expense_wait', 'settlement']);
     setSettlements((s.data ?? []) as Settlement[]);
   }, [family]);
 
@@ -75,7 +78,17 @@ export default function Stroski() {
     load();
   }
 
-  const balance = userId ? balanceFor(userId, expenses, settlements) : 0;
+  const confirmed = new Set([...statuses.values()].filter((x) => x.status === 'confirmed').map((x) => x.settlement_id));
+  const balance = userId ? balanceFor(userId, expenses, settlements, confirmed) : 0;
+  const waitingMine = settlements.filter((s) => s.from_user === userId && !confirmed.has(s.id));
+  const waitingForMe = settlements.filter((s) => s.to_user === userId && statuses.get(s.id)?.status !== 'confirmed');
+
+  async function decideSettlement(id: string, received: boolean) {
+    setError('');
+    const { error: e } = await supabase.rpc('decide_settlement', { p_id: id, p_received: received });
+    if (e) setError(errorText(e));
+    load();
+  }
   const otherName = otherParent ? memberName(otherParent.user_id) : 'drugi starš';
 
   return (
@@ -91,14 +104,27 @@ export default function Stroski() {
         <Text style={{ color: '#EDE7DD', fontSize: 15 }}>
           {balance > 0 ? `${otherName} vam še vrne ta znesek.` : balance < 0 ? `Ta znesek še vrnete: ${otherName}.` : 'Vse je poravnano.'}
         </Text>
-        <Text style={{ color: '#BDB4A6', fontSize: 12, lineHeight: 17, marginTop: 4 }}>Šteti so samo stroški, ki sta jih potrdila oba, in vračila, ki ste jih zabeležili.</Text>
+        <Text style={{ color: '#BDB4A6', fontSize: 12, lineHeight: 17, marginTop: 4 }}>Šteti so samo stroški, ki sta jih potrdila oba, in vračila, katerih prejem je potrjen.</Text>
+        {waitingMine.length > 0 && (
+          <Text style={{ color: '#F3D9C9', fontSize: 13, lineHeight: 18, marginTop: 6 }}>
+            Vračilo {formatEur(waitingMine.reduce((n, s) => n + s.amount_cents, 0))} čaka, da {otherName} potrdi prejem.
+          </Text>
+        )}
       </View>
 
       {canWrite && (
         <Row>
           <Button flex title="Dodaj strošek" onPress={() => router.push('/strosek')} />
-          {balance < 0 && <Button flex variant="secondary" title={`Zabeleži vračilo ${formatEur(-balance)}`} onPress={() => settle(-balance)} />}
+          {balance < 0 && waitingMine.length === 0 && <Button flex variant="secondary" title={`Zabeleži vračilo ${formatEur(-balance)}`} onPress={() => settle(-balance)} />}
         </Row>
+      )}
+
+      {waitingForMe.length > 0 && (
+        <Notice>
+          <P small>
+            {waitingForMe.length === 1 ? 'Eno vračilo čaka' : `Vračila čakajo: ${waitingForMe.length}`}, da potrdite prejem. Najdete ga spodaj pod Vračila.
+          </P>
+        </Notice>
       )}
 
       <H2>Zadnji stroški</H2>
@@ -173,16 +199,41 @@ export default function Stroski() {
       })}
 
       {settlements.length > 0 && <H2>Vračila</H2>}
-      {settlements.map((s) => (
-        <Card key={s.id}>
-          <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-            <P small>
-              {formatDay(s.created_at.slice(0, 10))} · {s.from_user === userId ? 'vi' : memberName(s.from_user)} → {s.to_user === userId ? 'vi' : memberName(s.to_user)}
-            </P>
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink }}>{formatEur(s.amount_cents)}</Text>
-          </Row>
-        </Card>
-      ))}
+      {settlements.map((s) => {
+        const st = statuses.get(s.id);
+        const forMe = s.to_user === userId && st?.status !== 'confirmed';
+        return (
+          <Card key={s.id}>
+            <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+              <P small>
+                {formatDay(s.created_at.slice(0, 10))} · {s.from_user === userId ? 'vi' : memberName(s.from_user)} → {s.to_user === userId ? 'vi' : memberName(s.to_user)}
+              </P>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink }}>{formatEur(s.amount_cents)}</Text>
+            </Row>
+            <Badge
+              label={
+                st?.status === 'confirmed'
+                  ? st.auto
+                    ? 'Prejeto · potrjeno samodejno po 7 dneh'
+                    : `Prejem potrjen ${formatDay(st.decided_at.slice(0, 10))}`
+                  : st?.status === 'disputed'
+                    ? 'Prejemnik denarja še ni prejel'
+                    : 'Čaka na potrditev prejema'
+              }
+              tone={st?.status === 'confirmed' ? 'ok' : st?.status === 'disputed' ? 'err' : 'warn'}
+            />
+            {forMe && canWrite && (
+              <>
+                <P small muted>Ko denar prispe na vaš račun, kliknite »Prejeto«. Če ne odgovorite v 7 dneh, se vračilo šteje za prejeto.</P>
+                <Row>
+                  <Button flex title="Prejeto" onPress={() => decideSettlement(s.id, true)} />
+                  {st?.status !== 'disputed' && <Button flex variant="secondary" title="Še ni prispelo" onPress={() => decideSettlement(s.id, false)} />}
+                </Row>
+              </>
+            )}
+          </Card>
+        );
+      })}
     </Screen>
   );
 }

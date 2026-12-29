@@ -165,6 +165,8 @@ export type Expense = {
   created_at: string;
 };
 
+export type SettlementStatus = { settlement_id: string; status: 'confirmed' | 'disputed'; auto: boolean; decided_at: string };
+
 export type Settlement = {
   id: string;
   family_id: string;
@@ -209,6 +211,8 @@ export type NotificationPrefs = {
   ai_consent_at?: string | null;
   manj_stika: boolean;
   teme_obvezne: boolean;
+  odnos?: 'sodelujeva' | 'tezko' | 'razhod' | null;
+  preveri_ton?: boolean;
 };
 
 export type FamilyStats = {
