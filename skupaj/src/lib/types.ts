@@ -181,6 +181,7 @@ export type NotificationPrefs = {
   user_id: string;
   messages_mode: 'takoj' | 'dnevno' | 'izklop';
   digest_hour: number;
+  email_mode: 'takoj' | 'dnevno' | 'izklop';
   quiet_hours: boolean;
   quiet_start: number;
   quiet_end: number;

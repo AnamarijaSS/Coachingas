@@ -375,3 +375,5 @@ insert into public.custody_schedules (family_id, pattern, start_date, cycle, cre
 select pg_temp.ok(public.parent_on(:'fam', date '2030-01-01') is null, 'pred prvim urnikom ni urnika');
 select pg_temp.ok(public.parent_on(:'fam', date '2030-01-20') = pg_temp.uid('mama@test.si'), 'pred začetkom novega urnika velja prejšnji urnik');
 select pg_temp.ok(public.parent_on(:'fam', date '2030-02-10') = pg_temp.uid('oce@test.si'), 'od začetka novega urnika velja novi urnik');
+select pg_temp.ok(public.k_label('Oče') = 'k očetu', 'oznaka Oče se pravilno sklanja');
+select pg_temp.ok(public.k_label('Ana') = 'k drugemu staršu (Ana)', 'ime se ne sklanja napačno');

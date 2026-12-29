@@ -17,6 +17,8 @@ $PSQL -f "$DIR/../migrations/20261217000001_paketi_manj_stika.sql"
 $PSQL -f "$DIR/../migrations/20261229000001_pravice_tabel.sql"
 $PSQL -f "$DIR/../migrations/20261230000001_obiski.sql"
 $PSQL -f "$DIR/../migrations/20261230000002_urnik_od_zacetka.sql"
+$PSQL -f "$DIR/../migrations/20261230000003_eposta_obvestila.sql"
+$PSQL -f "$DIR/../migrations/20261230000004_sklanjanje.sql"
 $PSQL -t -f "$DIR/db_test.sql" 2>&1 | grep -E "NOTICE|ERROR|FATAL" | sed "s/^.*NOTICE:  //"
 echo "Vsi testi baze so uspeli."
 docker rm -f "$NAME" >/dev/null

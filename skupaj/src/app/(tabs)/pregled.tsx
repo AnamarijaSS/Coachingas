@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
+import { k, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
@@ -145,18 +146,18 @@ export default function Pregled() {
               ? 'Urnik bivanja še ni nastavljen'
               : atMine
                 ? 'Otroci so pri vas'
-                : `Otroci so pri: ${memberName(who)}`}
+                : `Otroci so ${pri(memberName(who))}`}
         </Text>
         {who === null && myRole === 'parent' && canWrite && (
           <P small muted>Ko ga nastavite, oba vidita, kje so otroci, in dobita opomnik dan pred predajo.</P>
         )}
         {todayVisits.map((v, i) => (
-          <Pill key={`v${i}`} label={`Obisk ${visitTime(v)}`} text={v.parent === userId ? 'otroci pridejo k vam' : `pri: ${memberName(v.parent)}`} />
+          <Pill key={`v${i}`} label={`Obisk ${visitTime(v)}`} text={v.parent === userId ? 'otroci pridejo k vam' : `otroci so ${pri(memberName(v.parent))}`} />
         ))}
         {handover && (
           <Pill
             label="Naslednja predaja"
-            text={`${formatDay(handover.day)} · ${handover.to === userId ? 'otroci pridejo k vam' : `gredo k: ${memberName(handover.to)}`}`}
+            text={`${formatDay(handover.day)} · ${handover.to === userId ? 'otroci pridejo k vam' : `otroci gredo ${k(memberName(handover.to))}`}`}
           />
         )}
         {events.map((e) => (

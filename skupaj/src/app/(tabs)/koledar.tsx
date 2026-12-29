@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
+import { pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { MONTHS, WEEKDAYS_SHORT, formatDay, formatTime, monthGrid, toIso, todayIso } from '@/lib/dates';
@@ -146,7 +147,7 @@ export default function Koledar() {
             <View key={day} style={{ width: `${100 / 7}%`, padding: 2 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${formatDay(day)}, ${who ? (mine ? 'pri meni' : `pri ${memberName(who)}`) : 'brez urnika'}${dayVisits.length ? `, obisk ${dayVisits.map(visitTime).join(', ')}` : ''}${holiday ? `, ${holiday}` : ''}`}
+                accessibilityLabel={`${formatDay(day)}, ${who ? (mine ? 'pri meni' : pri(memberName(who))) : 'brez urnika'}${dayVisits.length ? `, obisk ${dayVisits.map(visitTime).join(', ')}` : ''}${holiday ? `, ${holiday}` : ''}`}
                 onPress={() => setSelected(day)}
                 style={{
                   height: 46,
@@ -186,12 +187,12 @@ export default function Koledar() {
       <Card>
         <H2>{formatDay(selected)}</H2>
         <P small>
-          {selectedParent ? (selectedParent === userId ? 'Otroci so pri meni.' : `Otroci so pri: ${memberName(selectedParent)}.`) : 'Urnik ni nastavljen.'}
+          {selectedParent ? (selectedParent === userId ? 'Otroci so pri meni.' : `Otroci so ${pri(memberName(selectedParent))}.`) : 'Urnik ni nastavljen.'}
           {holidayName(selected) ? ` Praznik: ${holidayName(selected)}.` : ''}
         </P>
         {selectedVisits.map((v, i) => (
           <P key={i} small>
-            Obisk {visitTime(v)} · {v.parent === userId ? 'otroci so pri vas' : `otroci so pri: ${memberName(v.parent)}`}
+            Obisk {visitTime(v)} · {v.parent === userId ? 'otroci so pri vas' : `otroci so ${pri(memberName(v.parent))}`}
           </P>
         ))}
         {selectedEvents.map((e) => (
@@ -214,7 +215,7 @@ export default function Koledar() {
         <Card key={s.id}>
           <Badge label={s.requested_by === userId ? 'Čaka na odgovor' : 'Čaka na vašo odločitev'} tone="warn" />
           <P>
-            {memberName(s.requested_by)} predlaga, da so otroci {s.days.map(formatDay).join(', ')} pri: {memberName(s.to_parent)}.
+            {memberName(s.requested_by)} predlaga, da so otroci {s.days.map(formatDay).join(', ')} {s.to_parent === userId ? 'pri vas' : pri(memberName(s.to_parent))}.
             {s.return_days.length ? ` V zameno: ${s.return_days.map(formatDay).join(', ')}.` : ''}
           </P>
           {s.note ? <P muted small>»{s.note}«</P> : null}

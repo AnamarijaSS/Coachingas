@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Button, Card, Chip, ErrorText, Field, H2, P, Row, Screen } from '@/components/ui';
+import { cap, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { addDays, formatDay, formatUserDate, parseUserDate, todayIso } from '@/lib/dates';
 import { errorText, supabase } from '@/lib/supabase';
@@ -60,10 +61,10 @@ export default function Zamenjava() {
             <Chip key={n} label={String(n)} selected={count === n} onPress={() => setCount(n)} />
           ))}
         </Row>
-        <P small>Otroci naj bodo te dni pri:</P>
+        <P small>Pri kom naj bodo otroci te dni?</P>
         <Row>
-          <Chip label="Meni" selected={toMe} onPress={() => setToMe(true)} />
-          <Chip label={otherParent ? memberName(otherParent.user_id) : 'Drugem staršu'} selected={!toMe} onPress={() => setToMe(false)} />
+          <Chip label="Pri meni" selected={toMe} onPress={() => setToMe(true)} />
+          <Chip label={otherParent ? cap(pri(memberName(otherParent.user_id))) : 'Pri drugem staršu'} selected={!toMe} onPress={() => setToMe(false)} />
         </Row>
         {days.length > 0 && <P small muted>{days.map(formatDay).join(', ')}</P>}
       </Card>

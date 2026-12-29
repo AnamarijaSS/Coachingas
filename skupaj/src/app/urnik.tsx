@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Chip, ErrorText, Field, H2, P, Row, Screen } from '@/components/ui';
+import { cap, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { PATTERNS, buildCycle, hasVisits, type PatternId } from '@/lib/custody';
 import { formatUserDate, nextMonday, parseUserDate, weekdayIndex } from '@/lib/dates';
@@ -100,7 +101,7 @@ export default function Urnik() {
       <H2>{withVisits || pattern === 'weekends' ? 'Pri kom otroci živijo' : 'Pri kom so otroci prvi teden'}</H2>
       <Row>
         <Chip label="Pri meni" selected={firstIsMe} onPress={() => setFirstIsMe(true)} />
-        <Chip label={`Pri: ${otherName}`} selected={!firstIsMe} onPress={() => setFirstIsMe(false)} />
+        <Chip label={cap(pri(otherName))} selected={!firstIsMe} onPress={() => setFirstIsMe(false)} />
       </Row>
 
       {withVisits && (

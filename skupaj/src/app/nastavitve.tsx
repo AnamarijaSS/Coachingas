@@ -9,6 +9,7 @@ import type { NotificationPrefs } from '@/lib/types';
 
 const DEFAULTS: Omit<NotificationPrefs, 'user_id'> = {
   messages_mode: 'takoj',
+  email_mode: 'dnevno',
   digest_hour: 18,
   quiet_hours: true,
   quiet_start: 21,
@@ -22,6 +23,12 @@ const MODES: { id: NotificationPrefs['messages_mode']; label: string; hint: stri
   { id: 'takoj', label: 'Takoj', hint: 'Obvestilo ob vsakem novem sporočilu (zunaj tihega časa).' },
   { id: 'dnevno', label: 'Enkrat na dan', hint: 'Eno obvestilo na dan ob izbrani uri. Sporočila preberete, ko ste pripravljeni.' },
   { id: 'izklop', label: 'Brez obvestil', hint: 'Nova sporočila vidite samo, ko odprete aplikacijo.' },
+];
+
+const EMAIL_MODES: { id: NotificationPrefs['email_mode']; label: string; hint: string }[] = [
+  { id: 'dnevno', label: 'Povzetek enkrat na dan', hint: 'En e-mail na dan ob izbrani uri, samo če je kaj novega in tega še niste videli v aplikaciji.' },
+  { id: 'takoj', label: 'Takoj', hint: 'E-mail ob vsaki novosti, zunaj tihega časa. Kar ste že videli v aplikaciji, ne pride še po e-pošti.' },
+  { id: 'izklop', label: 'Izklopljeno', hint: 'Novosti vidite samo v aplikaciji. Opomnik pred koncem preizkusa in pred podaljšanjem naročnine vseeno dobite.' },
 ];
 
 export default function Nastavitve() {
@@ -142,6 +149,24 @@ export default function Nastavitve() {
           )}
         </Card>
       )}
+
+      <Card>
+        <H2>Obvestila po e-pošti</H2>
+        <Row>
+          {EMAIL_MODES.map((m) => (
+            <Chip key={m.id} label={m.label} selected={prefs.email_mode === m.id} onPress={() => change({ email_mode: m.id })} />
+          ))}
+        </Row>
+        <P small muted>{EMAIL_MODES.find((m) => m.id === prefs.email_mode)?.hint}</P>
+        {prefs.email_mode === 'dnevno' && (
+          <Row>
+            {[8, 12, 18, 20].map((h) => (
+              <Chip key={h} label={`ob ${h}.00`} selected={prefs.digest_hour === h} onPress={() => change({ digest_hour: h })} />
+            ))}
+          </Row>
+        )}
+        <P small muted>E-pošta pove samo, da je kaj novega, na primer »Novo sporočilo« ali »Strošek čaka na potrditev«. Besedila sporočil nikoli ne pošljemo po e-pošti.</P>
+      </Card>
 
       <Card>
         <ToggleRow
