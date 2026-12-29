@@ -19,16 +19,16 @@ export default function Prijava() {
   async function submit() {
     setError('');
     setInfo('');
-    if (!email.includes('@')) return setError('Vpišite veljaven e-naslov.');
-    if (password.length < 8) return setError('Geslo mora imeti vsaj 8 znakov.');
+    if (!email.includes('@')) return setError('Preverite e-naslov, nekaj manjka.');
+    if (password.length < 8) return setError('Geslo naj ima vsaj 8 znakov.');
     setBusy(true);
     try {
       if (mode === 'login') {
         const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (e) throw e;
       } else {
-        if (!name.trim()) throw new Error('Vpišite ime.');
-        if (!privacyOk) throw new Error('Za ustvarjanje računa potrebujemo vaše strinjanje s politiko zasebnosti.');
+        if (!name.trim()) throw new Error('Kako vam je ime? Vpišite ga, da vas bo drugi starš prepoznal.');
+        if (!privacyOk) throw new Error('Preden nadaljujete, potrdite strinjanje s politiko zasebnosti.');
         const { data, error: e } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -51,35 +51,35 @@ export default function Prijava() {
     const { error: e } = await supabase.auth.resend({ type: 'signup', email: sentTo });
     setBusy(false);
     if (e) setError(errorText(e));
-    else setInfo('Sporočilo smo poslali še enkrat.');
+    else setInfo('Poslali smo ga še enkrat.');
   }
 
   async function resetPassword() {
     setError('');
-    if (!email.includes('@')) return setError('Najprej vpišite e-naslov.');
+    if (!email.includes('@')) return setError('Vpišite e-naslov zgoraj, pa vam pošljemo povezavo za novo geslo.');
     const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim());
     if (e) setError(errorText(e));
-    else setInfo('Če račun obstaja, smo vam poslali povezavo za novo geslo.');
+    else setInfo('Če imate pri nas račun s tem e-naslovom, vam je povezava za novo geslo že na poti.');
   }
 
   if (sentTo) {
     return (
       <Screen>
         <Eyebrow>Nestalong</Eyebrow>
-        <H1>Preverite e-pošto</H1>
+        <H1>Še en korak</H1>
         <Card>
-          <P>Na {sentTo} smo poslali sporočilo »Potrdite svoj e-naslov za Nestalong«. Kliknite povezavo v njem, nato se prijavite.</P>
-          <P muted small>Če ga v nekaj minutah ne vidite, poglejte med vsiljeno pošto ali v zavihek Promocije.</P>
+          <P>Na {sentTo} smo vam poslali sporočilo. Kliknite povezavo v njem in vaš račun bo pripravljen.</P>
+          <P muted small>Ga ne vidite? Včasih pride v nekaj minutah. Poglejte tudi med vsiljeno pošto in v zavihek Promocije.</P>
           <ErrorText>{error}</ErrorText>
           {info ? (
             <Notice tone="ok">
               <P small>{info}</P>
             </Notice>
           ) : null}
-          <Button title="Pošlji ponovno" variant="secondary" onPress={resend} loading={busy} />
+          <Button title="Pošlji še enkrat" variant="secondary" onPress={resend} loading={busy} />
           <Button
             variant="link"
-            title="Na prijavo"
+            title="Nazaj na prijavo"
             onPress={() => {
               setSentTo('');
               setMode('login');
@@ -96,11 +96,15 @@ export default function Prijava() {
   return (
     <Screen>
       <Eyebrow>Nestalong</Eyebrow>
-      <H1>{mode === 'login' ? 'Prijava' : 'Nov račun'}</H1>
-      <P muted>Skupni koledar, sporočila z zapisom, stroški in kartoteka otrok za starša, ki ne živita skupaj.</P>
+      <H1>{mode === 'login' ? 'Dobrodošli nazaj' : 'Lepo, da ste tu'}</H1>
+      <P muted>
+        {mode === 'login'
+          ? 'Vse o otrocih na enem mestu, za oba doma.'
+          : 'Urnik, dogovori, stroški in pomembni podatki o otrocih na enem mestu. Manj usklajevanja, več miru za vse.'}
+      </P>
       <Card>
         {mode === 'register' && (
-          <Field label="Ime" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />
+          <Field label="Vaše ime" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />
         )}
         <Field
           label="E-naslov"
@@ -117,21 +121,21 @@ export default function Prijava() {
           onChangeText={setPassword}
           secureTextEntry
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          hint={mode === 'register' ? 'Vsaj 8 znakov.' : undefined}
+          hint={mode === 'register' ? 'Vsaj 8 znakov. Izberite takšno, ki ga ne uporabljate drugje.' : undefined}
           onSubmitEditing={submit}
         />
         {mode === 'register' && (
           <>
             <Check
-              label="Strinjam se s politiko zasebnosti in dovoljujem obdelavo podatkov o zdravju otrok, ki jih vnesem."
+              label="Strinjam se s politiko zasebnosti. Dovolim, da se shranijo tudi podatki o zdravju otrok, ki jih vpišem, na primer alergije."
               checked={privacyOk}
               onChange={setPrivacyOk}
             >
-              <Button variant="link" title="Preberi politiko zasebnosti" onPress={() => router.push('/zasebnost')} />
+              <Button variant="link" title="Preberite politiko zasebnosti" onPress={() => router.push('/zasebnost')} />
             </Check>
-            <Check label="Vklopi AI pomoč (neobvezno)." checked={aiOk} onChange={setAiOk}>
+            <Check label="Vklopi AI pomoč pri pisanju (neobvezno)." checked={aiOk} onChange={setAiOk}>
               <P small muted>
-                Predlog mirnejšega sporočila, branje računov in obvestil vrtca. Ko jo uporabite, se besedilo obdela pri ponudniku Anthropic v ZDA, brez vašega imena in e-naslova, in se ne uporablja za učenje. Izklopite jo lahko kadar koli.
+                Pomaga, ko je težko najti prave besede, in prepiše račune ter obvestila vrtca. Besedilo obdela ponudnik Anthropic v ZDA, brez vašega imena in e-naslova, in ga ne uporablja za učenje. Izklopite jo lahko kadar koli.
               </P>
             </Check>
           </>
@@ -142,23 +146,23 @@ export default function Prijava() {
             <P small>{info}</P>
           </Notice>
         ) : null}
-        <Button title={mode === 'login' ? 'Prijava' : 'Ustvari račun'} onPress={submit} loading={busy} />
+        <Button title={mode === 'login' ? 'Prijavite se' : 'Ustvari račun'} onPress={submit} loading={busy} />
         <Row style={{ justifyContent: 'space-between' }}>
           <Button
             variant="link"
-            title={mode === 'login' ? 'Nimam računa' : 'Že imam račun'}
+            title={mode === 'login' ? 'Še nimate računa? Ustvarite ga' : 'Že imate račun? Prijavite se'}
             onPress={() => {
               setMode(mode === 'login' ? 'register' : 'login');
               setError('');
               setInfo('');
             }}
           />
-          {mode === 'login' && <Button variant="link" title="Pozabljeno geslo" onPress={resetPassword} />}
+          {mode === 'login' && <Button variant="link" title="Ste pozabili geslo?" onPress={resetPassword} />}
         </Row>
       </Card>
       {mode === 'register' && (
         <P small muted>
-          Prvih 14 dni je brezplačnih. Brez naročnine lahko zapise še naprej berete in izvozite.
+          Prvih 14 dni je brezplačnih in kartice ne potrebujete. Tudi brez naročnine boste svoje zapise vedno lahko prebrali in izvozili.
         </P>
       )}
     </Screen>

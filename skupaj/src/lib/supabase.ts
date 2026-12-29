@@ -29,11 +29,13 @@ if (Platform.OS !== 'web') {
 export function errorText(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e);
   if (msg.includes('row-level security')) {
-    return 'Te spremembe ne morete shraniti. Preverite, ali je vaša naročnina aktivna.';
+    return 'Tega žal ne morete shraniti. Preverite, ali je vaša naročnina aktivna, v Več › Naročnina.';
   }
-  if (msg.includes('Invalid login credentials')) return 'Napačen e-naslov ali geslo.';
-  if (msg.includes('User already registered')) return 'Račun s tem e-naslovom že obstaja.';
-  if (msg.includes('Password should be')) return 'Geslo mora imeti vsaj 8 znakov.';
-  if (msg.includes('Email not confirmed')) return 'Najprej potrdite e-naslov s povezavo, ki smo vam jo poslali.';
+  if (msg.includes('Invalid login credentials')) return 'E-naslov ali geslo se ne ujemata. Poskusite znova ali si nastavite novo geslo.';
+  if (msg.includes('User already registered')) return 'S tem e-naslovom že imate račun. Prijavite se ali si nastavite novo geslo.';
+  if (msg.includes('Password should be')) return 'Geslo naj ima vsaj 8 znakov.';
+  if (msg.includes('Email not confirmed')) return 'Najprej potrdite e-naslov. Povezavo smo vam poslali po e-pošti.';
+  if (/rate limit|too many/i.test(msg)) return 'Poskusili ste večkrat zapored. Počakajte nekaj minut in poskusite znova.';
+  if (/Failed to fetch|NetworkError|Network request failed/i.test(msg)) return 'Ni povezave. Preverite internet in poskusite znova.';
   return msg;
 }
