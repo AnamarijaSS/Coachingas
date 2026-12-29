@@ -43,8 +43,8 @@ export function H2({ children }: { children: ReactNode }) {
   return <Text style={styles.h2} accessibilityRole="header">{children}</Text>;
 }
 
-export function P({ children, muted, small }: { children: ReactNode; muted?: boolean; small?: boolean }) {
-  return <Text style={[styles.p, muted && { color: colors.muted }, small && { fontSize: 13 }]}>{children}</Text>;
+export function P({ children, muted, small, selectable }: { children: ReactNode; muted?: boolean; small?: boolean; selectable?: boolean }) {
+  return <Text selectable={selectable} style={[styles.p, muted && { color: colors.muted }, small && { fontSize: 13 }]}>{children}</Text>;
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {

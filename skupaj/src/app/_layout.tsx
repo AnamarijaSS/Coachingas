@@ -73,6 +73,7 @@ function Navigator() {
         <Stack.Screen name="nastavitve" options={{ ...header, title: 'Obvestila in AI pomoč' }} />
       </Stack.Protected>
       <Stack.Screen name="zasebnost" options={{ ...header, title: 'Politika zasebnosti' }} />
+      <Stack.Screen name="povabilo" />
     </Stack>
   );
 }

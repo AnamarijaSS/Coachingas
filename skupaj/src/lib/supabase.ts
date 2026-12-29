@@ -31,6 +31,10 @@ export function errorText(e: unknown): string {
   if (msg.includes('row-level security')) {
     return 'Tega žal ne morete shraniti. Preverite, ali je vaša naročnina aktivna, v Več › Naročnina.';
   }
+  if (msg.includes('Povabilo ne obstaja')) return 'Te kode ne najdemo. Preverite, ali ste jo prepisali v celoti, ali prosite za novo povabilo.';
+  if (msg.includes('Povabilo je že uporabljeno')) return 'To povabilo je že uporabljeno. Prosite drugega starša, da vam pošlje novo.';
+  if (msg.includes('Povabilo je poteklo')) return 'To povabilo je poteklo. Prosite drugega starša za novo, pripravi ga v minuti.';
+  if (msg.includes('Družina že ima dva starša')) return 'V tej družini sta že oba starša. Če gre za pomoto, se obrnite na drugega starša.';
   if (msg.includes('Invalid login credentials')) return 'E-naslov ali geslo se ne ujemata. Poskusite znova ali si nastavite novo geslo.';
   if (msg.includes('User already registered')) return 'S tem e-naslovom že imate račun. Prijavite se ali si nastavite novo geslo.';
   if (msg.includes('Password should be')) return 'Geslo naj ima vsaj 8 znakov.';

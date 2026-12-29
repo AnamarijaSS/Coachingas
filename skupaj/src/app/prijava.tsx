@@ -1,11 +1,17 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Button, Card, Check, ErrorText, Eyebrow, Field, H1, Notice, P, Row, Screen } from '@/components/ui';
 import { errorText, supabase } from '@/lib/supabase';
+import { pendingInvite } from '@/lib/povabilo';
 import { PRIVACY_VERSION } from '@/lib/zasebnost';
 
 export default function Prijava() {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const { nov } = useLocalSearchParams<{ nov?: string }>();
+  const [mode, setMode] = useState<'login' | 'register'>(nov ? 'register' : 'login');
+  const [invited, setInvited] = useState(false);
+  useEffect(() => {
+    pendingInvite().then((c) => setInvited(!!c));
+  }, []);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -102,6 +108,11 @@ export default function Prijava() {
           ? 'Vse o otrocih na enem mestu, za oba doma.'
           : 'Urnik, dogovori, stroški in pomembni podatki o otrocih na enem mestu. Manj usklajevanja, več miru za vse.'}
       </P>
+      {invited && (
+        <Notice tone="ok">
+          <P small>Imate povabilo v družino. Ko se prijavite, se ji pridružite z enim klikom.</P>
+        </Notice>
+      )}
       <Card>
         {mode === 'register' && (
           <Field label="Vaše ime" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />
