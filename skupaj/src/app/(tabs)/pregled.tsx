@@ -341,7 +341,7 @@ function QuickActions({ actions }: { actions: QuickAction[] }) {
           onPress={() => router.push(a.href)}
           style={({ pressed }) => [{ width: '25%', padding: 4 }, pressed && { opacity: 0.7, transform: [{ scale: 0.97 }] }]}
         >
-          <View style={{ alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 100, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+          <View style={{ alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingVertical: 12, height: 104, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft }}>
               <a.Icon color={colors.accent} size={20} />
             </View>
