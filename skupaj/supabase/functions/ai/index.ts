@@ -36,7 +36,10 @@ const SPECS: Record<Task, Spec> = {
       "Use the BIFF approach: brief, informative, friendly, firm.",
       "Rules:",
       "- Write in Slovenian and keep the draft's form of address (tikanje or vikanje).",
-      "- Keep every concrete fact, date, time, place, amount and request from the draft. Do not add facts, promises, apologies or admissions the author did not write.",
+      "- Use the grammatical gender given in <vloge> for the author and the recipient. Never write alternatives with a slash such as Pozdravljen/a or rad/rada. If a gender is unknown, choose wording without gendered forms.",
+      "- Names of children are names: keep their capital letter and declension (Tim, Timu).",
+      "- Keep every concrete fact, date, time, place, amount and request from the draft. Do not add facts, reasons, times of day, obligations, promises, apologies or admissions the author did not write. A reason or detail that is not in the draft stays out, even if it sounds polite.",
+      "- Before answering, reread your text word by word and fix any spelling mistake.",
       "- Remove insults, sarcasm, blame, generalisations such as vedno or nikoli, judgements about the other parent and old grievances.",
       "- Keep the focus on the children and the next concrete step. Two to six short sentences.",
       "- If a message from the other parent is given as context, answer only what it actually asks; do not answer accusations.",
@@ -174,7 +177,7 @@ Deno.serve(async (req) => {
       admin.from("family_members").select("family_id").eq("user_id", user.id).eq("role", "parent").limit(1).maybeSingle(),
       admin.from("notification_prefs").select("ai_enabled, ai_consent_at").eq("user_id", user.id).maybeSingle(),
       setting(admin, "ai_enabled"),
-      setting(admin, "ai_model"),
+      setting(admin, task === "predlog" ? "ai_model_predlog" : "ai_model"),
       setting(admin, "ai_monthly_limit"),
     ]);
     if (enabled === false) throw new UserError("AI pomoč je začasno izklopljena.", 503);
@@ -207,8 +210,19 @@ Deno.serve(async (req) => {
 
     if (task === "predlog") {
       const draft = text(body.besedilo, 5000, "osnutek");
+      // Samo slovnični spol iz oznake (Mama, Oče), brez imen staršev.
+      const { data: members } = await admin.from("family_members").select("user_id, label").eq("family_id", parent.family_id).eq("role", "parent");
+      const gender = (label?: string) => {
+        const l = (label ?? "").trim().toLowerCase();
+        if (["mama", "mati", "mamica"].includes(l)) return "mama, ženski spol";
+        if (["oče", "oce", "ati", "oči"].includes(l)) return "oče, moški spol";
+        return "spol ni znan";
+      };
+      const me = members?.find((m) => m.user_id === user.id);
+      const other = members?.find((m) => m.user_id !== user.id);
+      const roles = `<vloge>\nAvtor osnutka: ${gender(me?.label)}\nPrejemnik: ${gender(other?.label)}\n</vloge>\n\n`;
       const context = typeof body.kontekst === "string" && body.kontekst.trim() ? body.kontekst.trim().slice(0, 5000) : "";
-      content = (context ? `Sporočilo drugega starša, na katerega odgovarjam:\n<sporocilo>\n${context}\n</sporocilo>\n\n` : "") +
+      content = roles + (context ? `Sporočilo drugega starša, na katerega odgovarjam:\n<sporocilo>\n${context}\n</sporocilo>\n\n` : "") +
         `Moj osnutek:\n<besedilo>\n${draft}\n</besedilo>`;
     } else if (task === "bistvo") {
       const id = text(body.message_id, 64, "sporočilo");
@@ -246,20 +260,27 @@ Deno.serve(async (req) => {
     }
 
     const spec = SPECS[task];
-    const modelId = typeof model === "string" && model ? model : Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5";
-    const response = await client.messages.create({
+    const fallbackModel = task === "predlog" ? "claude-sonnet-5-5" : Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5";
+    const modelId = typeof model === "string" && model ? model : fallbackModel;
+    const request = {
       model: modelId,
       max_tokens: spec.maxTokens,
       system: spec.system,
-      messages: [{ role: "user", content }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: spec.schema } },
-    });
+      messages: [{ role: "user" as const, content }],
+      output_config: { effort: (task === "predlog" ? "medium" : "low") as "medium" | "low", format: { type: "json_schema" as const, schema: spec.schema } },
+    };
+    // Sonnet in Opus lahko nalogo zavrneta; strežnik jo takrat sam ponovi na drugem modelu (Haiku tega nima).
+    const withFallback = /^claude-(sonnet|opus)-5/.test(modelId);
+    // deno-lint-ignore no-explicit-any
+    const response: Anthropic.Message = withFallback
+      ? await (client.beta.messages.create as any)({ ...request, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+      : await client.messages.create(request);
 
     // Poraba se zapiše tudi, če model zavrne nalogo, saj je klic plačan.
     await admin.from("ai_usage").insert({
       user_id: user.id,
       task,
-      model: modelId,
+      model: response.model ?? modelId,
       input_tokens: response.usage.input_tokens,
       output_tokens: response.usage.output_tokens,
     });

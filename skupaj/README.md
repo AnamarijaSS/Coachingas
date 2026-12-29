@@ -85,7 +85,7 @@ Vsak korak zahteva vaš račun pri ponudniku, zato ga naredite vi. Po vrsti traj
    ki vključujejo pogodbo o obdelavi podatkov (DPA). Shranite si PDF različice, ki ste jo sprejeli.
 2. **Billing**: dodajte kartico, kupite začetni kredit (npr. 10 $) in pustite samodejno polnjenje izklopljeno, dokler ne vidite prave porabe.
 3. **Limits**: nastavite mesečno omejitev porabe, npr. **20 $**. Pri modelu Haiku 5.5 je najslabši primer okoli 0,75 € na starša na leto,
-   zato 20 $ na mesec zadošča za več sto staršev. Omejitev je varovalka, če bi kdo zlorabil ključ. Aplikacija ima še svojo: 150 AI pomoči na starša na mesec.
+   zato 20 $ na mesec zadošča za več sto staršev. Mirneje uporablja Sonnet 5.5 (manj spremenjenega pomena, okoli 1,20 € na starša na leto), ostale AI pomoči Haiku 5.5. Model zamenjate z nastavitvama `ai_model_predlog` in `ai_model` v tabeli app_settings. Omejitev je varovalka, če bi kdo zlorabil ključ. Aplikacija ima še svojo: 150 AI pomoči na starša na mesec.
 4. **API keys**: ustvarite ključ z imenom `nestalong-produkcija` in ga takoj vpišite (konzola ga pokaže samo enkrat):
    ```bash
    npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
