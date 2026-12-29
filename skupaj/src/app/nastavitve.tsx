@@ -221,7 +221,7 @@ function ToggleRow({ title, detail, value, onChange }: { title: string; detail: 
         <Text style={{ fontSize: 16, fontWeight: '600', color: colors.ink }}>{title}</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>{detail}</Text>
       </View>
-      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.borderStrong }} />
+      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.borderStrong }} thumbColor="#FFFFFF" {...({ activeThumbColor: "#FFFFFF" } as object)} />
     </View>
   );
 }
