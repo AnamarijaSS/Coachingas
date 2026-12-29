@@ -14,6 +14,7 @@ export default function Prijava() {
   const [info, setInfo] = useState('');
   const [privacyOk, setPrivacyOk] = useState(false);
   const [aiOk, setAiOk] = useState(false);
+  const [sentTo, setSentTo] = useState('');
 
   async function submit() {
     setError('');
@@ -34,7 +35,7 @@ export default function Prijava() {
           options: { data: { display_name: name.trim(), privacy_version: PRIVACY_VERSION, ai_consent: aiOk } },
         });
         if (e) throw e;
-        if (!data.session) setInfo('Poslali smo vam e-pošto. Potrdite naslov in se nato prijavite.');
+        if (!data.session) setSentTo(email.trim());
       }
     } catch (e) {
       setError(errorText(e));
@@ -43,12 +44,53 @@ export default function Prijava() {
     }
   }
 
+  async function resend() {
+    setError('');
+    setInfo('');
+    setBusy(true);
+    const { error: e } = await supabase.auth.resend({ type: 'signup', email: sentTo });
+    setBusy(false);
+    if (e) setError(errorText(e));
+    else setInfo('Sporočilo smo poslali še enkrat.');
+  }
+
   async function resetPassword() {
     setError('');
     if (!email.includes('@')) return setError('Najprej vpišite e-naslov.');
     const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim());
     if (e) setError(errorText(e));
     else setInfo('Če račun obstaja, smo vam poslali povezavo za novo geslo.');
+  }
+
+  if (sentTo) {
+    return (
+      <Screen>
+        <Eyebrow>Nestalong</Eyebrow>
+        <H1>Preverite e-pošto</H1>
+        <Card>
+          <P>Na {sentTo} smo poslali sporočilo »Potrdite svoj e-naslov za Nestalong«. Kliknite povezavo v njem, nato se prijavite.</P>
+          <P muted small>Če ga v nekaj minutah ne vidite, poglejte med vsiljeno pošto ali v zavihek Promocije.</P>
+          <ErrorText>{error}</ErrorText>
+          {info ? (
+            <Notice tone="ok">
+              <P small>{info}</P>
+            </Notice>
+          ) : null}
+          <Button title="Pošlji ponovno" variant="secondary" onPress={resend} loading={busy} />
+          <Button
+            variant="link"
+            title="Na prijavo"
+            onPress={() => {
+              setSentTo('');
+              setMode('login');
+              setPassword('');
+              setError('');
+              setInfo('');
+            }}
+          />
+        </Card>
+      </Screen>
+    );
   }
 
   return (
