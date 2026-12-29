@@ -24,6 +24,7 @@ export default function OtrokScreen() {
   const [medDose, setMedDose] = useState('');
   const [medSchedule, setMedSchedule] = useState('');
   const [packLabel, setPackLabel] = useState('');
+  const [addingMed, setAddingMed] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
 
@@ -116,9 +117,10 @@ export default function OtrokScreen() {
     load();
   }
 
-  async function addPack() {
-    if (!packLabel.trim() || !child || !family) return;
-    const { error: e } = await supabase.from('packing_items').insert({ child_id: child.id, family_id: family.id, label: packLabel.trim() });
+  async function addPack(text?: string) {
+    const label = (text ?? packLabel).trim();
+    if (!label || !child || !family) return;
+    const { error: e } = await supabase.from('packing_items').insert({ child_id: child.id, family_id: family.id, label });
     if (e) return setError(errorText(e));
     setPackLabel('');
     load();
@@ -144,11 +146,20 @@ export default function OtrokScreen() {
 
   return (
     <Screen>
-      <H1>{child.name}</H1>
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 26, fontWeight: '600', color: colors.accentDark }}>{child.name.charAt(0).toUpperCase()}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <H1>{child.name}</H1>
+          {child.birth_date ? <P small muted>Rojstni dan: {formatUserDate(child.birth_date)}</P> : null}
+        </View>
+      </View>
+      {health?.allergies ? <Notice><P small>Alergije: {health.allergies}</P></Notice> : null}
       <ErrorText>{error}</ErrorText>
       {saved && (
         <Notice tone="ok">
-          <P small>Shranjeno. Drugi starš vidi spremembo, zapisana je v dnevnik sprememb.</P>
+          <P small>Shranjeno. Drugi starš spremembo vidi takoj.</P>
         </Notice>
       )}
 
@@ -157,7 +168,7 @@ export default function OtrokScreen() {
           <Card>
             <H2>Osnovno</H2>
             <Field label="Ime" value={form.name ?? ''} onChangeText={set('name')} />
-            <Field label="Datum rojstva" value={form.birth} onChangeText={(v) => setForm((f) => ({ ...f, birth: v }))} />
+            <Field label="Datum rojstva" value={form.birth} onChangeText={(v) => setForm((f) => ({ ...f, birth: v }))} placeholder="15. 3. 2018" />
             <Field label="Velikost oblačil" value={form.clothing_size ?? ''} onChangeText={set('clothing_size')} />
             <Field label="Velikost obutve" value={form.shoe_size ?? ''} onChangeText={set('shoe_size')} />
           </Card>
@@ -167,7 +178,7 @@ export default function OtrokScreen() {
               {(['none', 'kindergarten', 'school'] as const).map((t) => (
                 <Chip
                   key={t}
-                  label={t === 'none' ? 'Nič' : t === 'kindergarten' ? 'Vrtec' : 'Šola'}
+                  label={t === 'none' ? 'Še ne hodi' : t === 'kindergarten' ? 'Vrtec' : 'Šola'}
                   selected={form.institution_type === t}
                   onPress={() => setForm((f) => ({ ...f, institution_type: t }))}
                 />
@@ -179,7 +190,7 @@ export default function OtrokScreen() {
           </Card>
           <Card>
             <H2>Zdravje</H2>
-            <Field label="Alergije" value={hForm.allergies} onChangeText={setH('allergies')} />
+            <Field label="Alergije" value={hForm.allergies} onChangeText={setH('allergies')} placeholder="npr. arašidi, penicilin" hint="Pokaže se na vrhu kartoteke, da je nihče ne spregleda." />
             <Field label="Kronične bolezni" value={hForm.conditions} onChangeText={setH('conditions')} />
             <Field label="Osebni pediater" value={hForm.pediatrician} onChangeText={setH('pediatrician')} />
             <Field label="Zobozdravnik" value={hForm.dentist} onChangeText={setH('dentist')} />
@@ -223,31 +234,49 @@ export default function OtrokScreen() {
 
       <Card>
         <H2>Zdravila</H2>
-        {meds.length === 0 && <P small muted>Ni vpisanih zdravil.</P>}
+        {meds.length === 0 && <P small muted>Ni vpisanih zdravil. Ko otrok kaj jemlje, vpišite odmerek, da ga oba dasta enako.</P>}
         {meds.map((m) => (
           <Row key={m.id} style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
             <View style={{ flexShrink: 1 }}>
               <P>{m.name}{m.active ? '' : ' (ne jemlje več)'}</P>
               <P small muted>{[m.dose, m.schedule].filter(Boolean).join(' · ')}</P>
             </View>
-            {canWrite && <Button variant="link" title={m.active ? 'Ustavi' : 'Ponovno'} onPress={() => toggleMed(m)} />}
+            {canWrite && <Button variant="link" title={m.active ? 'Ne jemlje več' : 'Spet jemlje'} onPress={() => toggleMed(m)} />}
           </Row>
         ))}
-        {canWrite && (
+        {canWrite && !addingMed && <Button variant="secondary" title="Dodaj zdravilo" onPress={() => setAddingMed(true)} />}
+        {canWrite && addingMed && (
           <View style={{ gap: 8 }}>
-            <Field label="Zdravilo" value={medName} onChangeText={setMedName} />
+            <Field label="Zdravilo" value={medName} onChangeText={setMedName} placeholder="npr. Lekadol sirup" />
             <Field label="Odmerek" value={medDose} onChangeText={setMedDose} placeholder="npr. 5 ml" />
             <Field label="Kdaj" value={medSchedule} onChangeText={setMedSchedule} placeholder="npr. na 12 ur" />
-            <Button variant="secondary" title="Dodaj zdravilo" onPress={addMed} />
+            <Row>
+              <Button
+                flex
+                title="Shrani zdravilo"
+                onPress={async () => {
+                  await addMed();
+                  setAddingMed(false);
+                }}
+              />
+              <Button flex variant="secondary" title="Prekliči" onPress={() => setAddingMed(false)} />
+            </Row>
           </View>
         )}
       </Card>
 
       <Card>
-        <H2>Za menjavo</H2>
+        <H2>Kaj spakirati za predajo</H2>
         <P small muted>
-          Pripravljeno {done} od {packing.length}. Seznam vidita oba starša.
+          {packing.length ? `Pripravljeno ${done} od ${packing.length}. Seznam vidita oba.` : 'Stvari, ki gredo z otrokom iz enega doma v drugega. Seznam vidita oba.'}
         </P>
+        {packing.length === 0 && canWrite && (
+          <Row>
+            {['Zdravila', 'Copati', 'Plišasta igračka', 'Šolska torba', 'Pižama'].map((x) => (
+              <Chip key={x} label={`+ ${x}`} onPress={() => addPack(x)} />
+            ))}
+          </Row>
+        )}
         {packing.map((p) => (
           <Pressable
             key={p.id}
@@ -260,9 +289,9 @@ export default function OtrokScreen() {
               style={{
                 width: 22,
                 height: 22,
-                borderRadius: 4,
-                borderWidth: 1,
-                borderColor: p.done ? colors.accent : '#A89C88',
+                borderRadius: 7,
+                borderWidth: 1.5,
+                borderColor: p.done ? colors.accent : colors.borderStrong,
                 backgroundColor: p.done ? colors.accent : colors.bg,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -270,15 +299,15 @@ export default function OtrokScreen() {
             >
               {p.done ? <Text style={{ color: colors.bg, fontWeight: '700' }}>✓</Text> : null}
             </View>
-            <Text style={{ fontSize: 15, color: colors.ink }}>{p.label}</Text>
+            <Text style={{ fontSize: 15, color: p.done ? colors.muted : colors.ink, textDecorationLine: p.done ? 'line-through' : 'none' }}>{p.label}</Text>
           </Pressable>
         ))}
         {canWrite && (
           <View style={{ gap: 8 }}>
-            <Field label="Nova stvar" value={packLabel} onChangeText={setPackLabel} onSubmitEditing={addPack} />
+            <Field label="Dodaj stvar" value={packLabel} onChangeText={setPackLabel} onSubmitEditing={() => addPack()} placeholder="npr. copati" />
             <Row>
-              <Button flex variant="secondary" title="Dodaj" onPress={addPack} />
-              {done > 0 && <Button flex variant="link" title="Počisti kljukice" onPress={resetPack} />}
+              <Button flex variant="secondary" title="Dodaj" onPress={() => addPack()} />
+              {done > 0 && <Button flex variant="link" title="Začni znova" onPress={resetPack} />}
             </Row>
           </View>
         )}

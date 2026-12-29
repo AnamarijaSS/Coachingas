@@ -219,7 +219,7 @@ export function KeyValue({ k, v }: { k: string; v: string }) {
   return (
     <View style={styles.kv}>
       <Text style={{ color: colors.muted, fontSize: 13 }}>{k}</Text>
-      <Text style={{ color: colors.ink, fontSize: 14, fontWeight: '500', flexShrink: 1, textAlign: 'right' }}>{v || '—'}</Text>
+      <Text style={{ color: v ? colors.ink : colors.faint, fontSize: 14, fontWeight: v ? '500' : '400', flexShrink: 1, textAlign: 'right' }}>{v || 'ni vpisano'}</Text>
     </View>
   );
 }

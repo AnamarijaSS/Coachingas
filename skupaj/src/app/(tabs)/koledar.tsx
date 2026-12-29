@@ -98,18 +98,30 @@ export default function Koledar() {
   const selectedParent = parentOn(selected, schedules, overrides);
   const selectedVisits = visitsOn(selected, schedules, overrides);
   const selectedEvents = events.filter((e) => toIso(new Date(e.starts_at)) === selected);
-  const initial = (id: string | null) => (id ? (memberName(id) === 'Jaz' ? 'J' : memberName(id).charAt(0).toUpperCase()) : '');
+  const initial = (id: string | null) => (id ? (id === userId ? 'V' : memberName(id).charAt(0).toUpperCase()) : '');
+  const onThisMonth = year === now.getFullYear() && month === now.getMonth();
 
   return (
     <Screen>
-      <Eyebrow>Koledar bivanja</Eyebrow>
-      <Row style={{ justifyContent: 'space-between' }}>
+      <Eyebrow>Koledar</Eyebrow>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
         <H1>
           {MONTHS[month].charAt(0).toUpperCase() + MONTHS[month].slice(1)} {year}
         </H1>
-        <Row>
-          <Button variant="secondary" title="‹" onPress={() => shiftMonth(-1)} />
-          <Button variant="secondary" title="›" onPress={() => shiftMonth(1)} />
+        <Row style={{ flexWrap: 'nowrap' }}>
+          {!onThisMonth && (
+            <Button
+              variant="link"
+              title="Danes"
+              onPress={() => {
+                setYear(now.getFullYear());
+                setMonth(now.getMonth());
+                setSelected(today);
+              }}
+            />
+          )}
+          <RoundButton label="‹" a11y="Prejšnji mesec" onPress={() => shiftMonth(-1)} />
+          <RoundButton label="›" a11y="Naslednji mesec" onPress={() => shiftMonth(1)} />
         </Row>
       </Row>
       <AccessBanner />
@@ -117,14 +129,14 @@ export default function Koledar() {
 
       {!schedule && (
         <Card>
-          <H2>Urnik še ni nastavljen</H2>
-          <P muted small>Izberite vzorec, na primer teden pri vsakem staršu, in koledar se zapolni za vse leto.</P>
+          <H2>Kje bodo otroci, ko?</H2>
+          <P muted small>Izberite dogovor, ki ga že imata, na primer teden pri vsakem ali vsak drugi vikend. Koledar se zapolni sam, oba pa dobita opomnik pred predajo.</P>
           {canWrite && <Button title="Nastavi urnik" onPress={() => router.push('/urnik')} />}
         </Card>
       )}
 
       <Row style={{ gap: 14 }}>
-        <Legend color={colors.accentSoft} border={colors.accentSoftBorder} label="J = pri meni" />
+        <Legend color={colors.accentSoft} border={colors.accentSoftBorder} label="V = pri vas" />
         <Legend color={colors.other} border={colors.otherBorder} label="pri drugem staršu" />
         {schedule?.visits?.length ? <Text style={{ fontSize: 12, color: colors.muted }}>+ = obisk</Text> : null}
       </Row>
@@ -150,8 +162,8 @@ export default function Koledar() {
                 accessibilityLabel={`${formatDay(day)}, ${who ? (mine ? 'pri meni' : pri(memberName(who))) : 'brez urnika'}${dayVisits.length ? `, obisk ${dayVisits.map(visitTime).join(', ')}` : ''}${holiday ? `, ${holiday}` : ''}`}
                 onPress={() => setSelected(day)}
                 style={{
-                  height: 46,
-                  borderRadius: 5,
+                  height: 48,
+                  borderRadius: 12,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: who ? (mine ? colors.accentSoft : colors.other) : colors.surface,
@@ -184,10 +196,10 @@ export default function Koledar() {
         })}
       </View>
 
-      <Card>
-        <H2>{formatDay(selected)}</H2>
+      <Card style={{ backgroundColor: selectedParent ? (selectedParent === userId ? colors.accentSoft : colors.other) : colors.surface, borderColor: selectedParent ? (selectedParent === userId ? colors.accentSoftBorder : colors.otherBorder) : colors.border }}>
+        <H2>{selected === today ? `Danes, ${formatDay(selected)}` : formatDay(selected)}</H2>
         <P small>
-          {selectedParent ? (selectedParent === userId ? 'Otroci so pri meni.' : `Otroci so ${pri(memberName(selectedParent))}.`) : 'Urnik ni nastavljen.'}
+          {selectedParent ? (selectedParent === userId ? 'Otroci so pri vas.' : `Otroci so ${pri(memberName(selectedParent))}.`) : 'Za ta dan urnik ni nastavljen.'}
           {holidayName(selected) ? ` Praznik: ${holidayName(selected)}.` : ''}
         </P>
         {selectedVisits.map((v, i) => (
@@ -195,6 +207,7 @@ export default function Koledar() {
             Obisk {visitTime(v)} · {v.parent === userId ? 'otroci so pri vas' : `otroci so ${pri(memberName(v.parent))}`}
           </P>
         ))}
+        {selectedEvents.length === 0 && selectedVisits.length === 0 && <P small muted>Ta dan ni dogodkov.</P>}
         {selectedEvents.map((e) => (
           <P key={e.id} small>
             {formatTime(e.starts_at)} · {e.title}
@@ -213,16 +226,16 @@ export default function Koledar() {
       {pending.length > 0 && <H2>Odprte prošnje</H2>}
       {pending.map((s) => (
         <Card key={s.id}>
-          <Badge label={s.requested_by === userId ? 'Čaka na odgovor' : 'Čaka na vašo odločitev'} tone="warn" />
+          <Badge label={s.requested_by === userId ? 'Čaka na odgovor drugega starša' : 'Čaka na vaš odgovor'} tone="warn" />
           <P>
-            {memberName(s.requested_by)} predlaga, da so otroci {s.days.map(formatDay).join(', ')} {s.to_parent === userId ? 'pri vas' : pri(memberName(s.to_parent))}.
+            {s.requested_by === userId ? 'Predlagali ste' : `${memberName(s.requested_by)} predlaga`}, da so otroci {s.days.map(formatDay).join(', ')} {s.to_parent === userId ? 'pri vas' : pri(memberName(s.to_parent))}.
             {s.return_days.length ? ` V zameno: ${s.return_days.map(formatDay).join(', ')}.` : ''}
           </P>
           {s.note ? <P muted small>»{s.note}«</P> : null}
           {s.requested_by !== userId && canWrite ? (
             <Row>
               <Button flex title="Sprejmi" onPress={() => decide(s.id, true)} />
-              <Button flex variant="secondary" title="Zavrni" onPress={() => decide(s.id, false)} />
+              <Button flex variant="secondary" title="Ne strinjam se" onPress={() => decide(s.id, false)} />
             </Row>
           ) : s.requested_by === userId ? (
             <Button variant="link" title="Prekliči prošnjo" onPress={() => cancel(s.id)} />
@@ -235,14 +248,14 @@ export default function Koledar() {
         <Card key={s.id}>
           <Badge label={s.status === 'accepted' ? 'Sprejeto' : 'Zavrnjeno'} tone={s.status === 'accepted' ? 'ok' : 'err'} />
           <P small>
-            {s.days.map(formatDay).join(', ')} · predlagal(a) {memberName(s.requested_by)}, odločil(a) {memberName(s.decided_by)}
+            {s.days.map(formatDay).join(', ')} · predlog: {s.requested_by === userId ? 'vi' : memberName(s.requested_by)} · odgovor: {s.decided_by === userId ? 'vi' : memberName(s.decided_by)}
           </P>
         </Card>
       ))}
 
       <H2>Naslednjih 14 dni</H2>
       {aiAvailable && <Button variant="link" title="Prepiši obvestilo vrtca ali šole v koledar" onPress={() => router.push('/obvestilo')} />}
-      {upcoming.length === 0 && <P muted small>V naslednjih 14 dneh ni dogodkov.</P>}
+      {upcoming.length === 0 && <P muted small>V naslednjih 14 dneh ni dogodkov. Dodajte zdravnika, krožek ali roditeljski sestanek, da ju vidita oba.</P>}
       {upcoming.map((e) => (
         <Card key={e.id}>
           <P>
@@ -260,10 +273,33 @@ export default function Koledar() {
   );
 }
 
+function RoundButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: 42,
+        height: 42,
+        borderRadius: 21,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text style={{ fontSize: 20, color: colors.ink, marginTop: -2 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function Legend({ color, border, label }: { color: string; border: string; label: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: color, borderWidth: 1, borderColor: border }} />
+      <View style={{ width: 14, height: 14, borderRadius: 5, backgroundColor: color, borderWidth: 1, borderColor: border }} />
       <Text style={{ fontSize: 12, color: colors.muted }}>{label}</Text>
     </View>
   );
