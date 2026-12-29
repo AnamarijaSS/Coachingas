@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Button, Card, Chip, ErrorText, Field, H2, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { PATTERNS, buildCycle, hasVisits, type PatternId } from '@/lib/custody';
@@ -115,10 +116,14 @@ export default function Urnik() {
                   <Chip key={d} label={d} selected={v.weekday === j + 1} onPress={() => updateVisit(i, { weekday: j + 1 })} />
                 ))}
               </Row>
-              <Row>
-                <Field label="Od" value={v.start} onChangeText={(t) => updateVisit(i, { start: t })} placeholder="16.00" />
-                <Field label="Do" value={v.end} onChangeText={(t) => updateVisit(i, { end: t })} placeholder="19.00" />
-              </Row>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Field label="Od" value={v.start} onChangeText={(t) => updateVisit(i, { start: t })} placeholder="16.00" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="Do" value={v.end} onChangeText={(t) => updateVisit(i, { end: t })} placeholder="19.00" />
+                </View>
+              </View>
               <Button variant="link" title="Odstrani ta obisk" onPress={() => setVisits((l) => l.filter((_, j) => j !== i))} />
             </Card>
           ))}

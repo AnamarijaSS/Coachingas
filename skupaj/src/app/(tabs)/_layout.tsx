@@ -14,11 +14,12 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.faint,
         tabBarStyle: {
-          backgroundColor: colors.surface,
+          backgroundColor: 'rgba(255,255,255,0.96)',
           borderTopColor: colors.border,
-          ...(Platform.OS === 'web' ? { height: 64, paddingTop: 6, paddingBottom: 8 } : {}),
+          borderTopWidth: 1,
+          ...(Platform.OS === 'web' ? { height: 68, paddingTop: 8, paddingBottom: 10, boxShadow: '0 -6px 24px rgba(31,27,23,0.05)' } : {}),
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', letterSpacing: 0.2 },
       }}
     >
       <Tabs.Screen name="pregled" options={{ title: 'Danes', tabBarIcon: ({ color }) => <HomeIcon color={String(color)} /> }} />

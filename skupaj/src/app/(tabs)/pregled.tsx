@@ -1,6 +1,6 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
@@ -9,13 +9,13 @@ import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from 
 import { formatEur } from '@/lib/money';
 import { PUSH_SUPPORTED } from '@/lib/push';
 import { errorText, supabase } from '@/lib/supabase';
-import { colors } from '@/lib/theme';
+import { colors, radius, shadow } from '@/lib/theme';
 import type { AppNotification, EventRow, Expense, FamilyStats, Override, Schedule, SwapRequest } from '@/lib/types';
 
 type Handover = { day: string; to: string } | null;
 
 export default function Pregled() {
-  const { family, userId, myRole, canWrite, memberName, children, otherParent, aiConsented } = useApp();
+  const { family, userId, myRole, canWrite, memberName, members, children, otherParent, aiConsented } = useApp();
   const [schedule, setSchedule] = useState<Schedule | null | undefined>(undefined);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
@@ -118,49 +118,62 @@ export default function Pregled() {
     if (!aiConsented) firstSteps.push({ title: 'Po želji vklopite AI pomoč', href: '/nastavitve' });
   }
 
+  const myName = (members.find((m) => m.user_id === userId)?.profile?.display_name ?? '').split(' ')[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 10 ? 'Dobro jutro' : hour < 18 ? 'Dober dan' : 'Dober večer';
+  const atMine = !!who && who === userId;
+  const todayVisits = schedule ? visitsOn(today, schedules, overrides) : [];
+  const heroBg = who === undefined || who === null ? colors.surface : atMine ? colors.accentSoft : colors.other;
+  const heroBorder = who === undefined || who === null ? colors.border : atMine ? colors.accentSoftBorder : colors.otherBorder;
+  const unreadNotes = notes.filter((n) => !n.read_at).length;
+
   return (
     <Screen>
-      <Eyebrow>{formatDay(today)}</Eyebrow>
-      <H1>Danes</H1>
+      <View style={{ gap: 4 }}>
+        <Eyebrow>{formatDay(today)}</Eyebrow>
+        <H1>{myName ? `${greeting}, ${myName}` : greeting}</H1>
+      </View>
       <AccessBanner showTrial />
       <ErrorText>{error}</ErrorText>
 
-      <Card style={{ backgroundColor: who && who === userId ? colors.accentSoft : who ? colors.other : colors.surface }}>
-        <P>
+      <Card style={{ backgroundColor: heroBg, borderColor: heroBorder, padding: 22, gap: 14 }}>
+        <Text style={styles.heroLabel}>Danes</Text>
+        <Text style={styles.heroTitle}>
           {who === undefined
             ? ' '
             : who === null
-              ? 'Urnik bivanja še ni nastavljen.'
-              : who === userId
-                ? 'Otroci so danes pri vas.'
-                : `Otroci so danes pri: ${memberName(who)}.`}
-        </P>
-        {schedule
-          ? visitsOn(today, schedules, overrides).map((v, i) => (
-              <P key={`v${i}`} small>
-                Danes obisk {visitTime(v)}: {v.parent === userId ? 'otroci pridejo k vam' : `otroci so pri: ${memberName(v.parent)}`}.
-              </P>
-            ))
-          : null}
+              ? 'Urnik bivanja še ni nastavljen'
+              : atMine
+                ? 'Otroci so pri vas'
+                : `Otroci so pri: ${memberName(who)}`}
+        </Text>
+        {who === null && myRole === 'parent' && canWrite && (
+          <P small muted>Ko ga nastavite, oba vidita, kje so otroci, in dobita opomnik dan pred predajo.</P>
+        )}
+        {todayVisits.map((v, i) => (
+          <Pill key={`v${i}`} label={`Obisk ${visitTime(v)}`} text={v.parent === userId ? 'otroci pridejo k vam' : `pri: ${memberName(v.parent)}`} />
+        ))}
         {handover && (
-          <P small muted>
-            Naslednja predaja: {formatDay(handover.day)}, {handover.to === userId ? 'otroci pridejo k vam' : `otroci gredo k: ${memberName(handover.to)}`}.
-          </P>
+          <Pill
+            label="Naslednja predaja"
+            text={`${formatDay(handover.day)} · ${handover.to === userId ? 'otroci pridejo k vam' : `gredo k: ${memberName(handover.to)}`}`}
+          />
         )}
         {events.map((e) => (
-          <P key={e.id} small>
-            {toIso(new Date(e.starts_at)) === today ? 'Danes' : 'Jutri'} ob {formatTime(e.starts_at)} · {e.title}
-          </P>
+          <Pill key={e.id} label={`${toIso(new Date(e.starts_at)) === today ? 'Danes' : 'Jutri'} ob ${formatTime(e.starts_at)}`} text={e.title} />
         ))}
         {handover && children.length > 0 && (
-          <Button variant="link" title="Seznam za menjavo" onPress={() => router.push({ pathname: '/otrok/[id]', params: { id: children[0].id } })} />
+          <Button variant="link" title="Kaj spakirati za predajo ›" onPress={() => router.push({ pathname: '/otrok/[id]', params: { id: children[0].id } })} />
         )}
       </Card>
 
       {firstSteps.length > 0 && (
         <Card>
-          <H2>Prvi koraki</H2>
-          <P small muted>Ko je vse nastavljeno, Nestalong sam opomni na predaje, stroške in prošnje.</P>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <H2>Prvi koraki</H2>
+            <Badge label={`še ${firstSteps.length}`} tone="neutral" />
+          </Row>
+          <P small muted>Ko je vse nastavljeno, vas Nestalong sam opomni na predaje, stroške in prošnje.</P>
           {firstSteps.map((s) => (
             <LinkLine key={s.title} title={s.title} onPress={() => router.push(s.href)} />
           ))}
@@ -173,7 +186,7 @@ export default function Pregled() {
             <H2>Čaka na vas</H2>
             {todo > 0 ? <Badge label={String(todo)} tone="warn" /> : <Badge label="vse urejeno" tone="ok" />}
           </Row>
-          {unread > 0 && <LinkLine title={`${unread === 1 ? 'Neprebrano sporočilo' : `Neprebrana sporočila: ${unread}`}`} onPress={() => router.push('/sporocila')} />}
+          {unread > 0 && <LinkLine title={unread === 1 ? 'Novo sporočilo' : `Nova sporočila: ${unread}`} onPress={() => router.push('/sporocila')} />}
           {myRole === 'parent' &&
             swapsForMe.map((s) => (
               <LinkLine key={s.id} title={`Prošnja za zamenjavo: ${s.days.map(formatDay).join(', ')}`} onPress={() => router.push('/koledar')} />
@@ -182,51 +195,121 @@ export default function Pregled() {
             expensesForMe.map((x) => (
               <LinkLine key={x.id} title={`Strošek za potrditev: ${x.description}, ${formatEur(x.amount_cents)}`} onPress={() => router.push('/stroski')} />
             ))}
-          {todo === 0 && <P small muted>Ni odprtih zadev. Ko drugi starš kaj pošlje, se pojavi tukaj.</P>}
+          {todo === 0 && <P small muted>Vse je urejeno. Ko vam drugi starš kaj pošlje, se pokaže tukaj.</P>}
           {(swapsMine.length > 0 || expensesMine.length > 0) && (
             <P small muted>
-              Na odgovor drugega starša čaka: {[swapsMine.length && `prošenj ${swapsMine.length}`, expensesMine.length && `stroškov ${expensesMine.length}`].filter(Boolean).join(', ')}.
+              Na odgovor čaka: {[swapsMine.length && `prošenj ${swapsMine.length}`, expensesMine.length && `stroškov ${expensesMine.length}`].filter(Boolean).join(', ')}.
             </P>
           )}
         </Card>
       )}
 
       {canWrite && (
-        <Row>
-          <Button flex variant="secondary" title="Obvestilo vrtca v koledar" onPress={() => router.push('/obvestilo')} />
-          <Button flex variant="secondary" title="Nov strošek" onPress={() => router.push('/strosek')} />
-        </Row>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Tile title="Obvestilo vrtca" sub="prepiši v koledar" onPress={() => router.push('/obvestilo')} />
+          <Tile title="Nov strošek" sub="z računom ali brez" onPress={() => router.push('/strosek')} />
+        </View>
       )}
 
-      {notes.length > 0 && <H2>Obvestila</H2>}
-      {notes.map((n) => (
-        <Pressable key={n.id} accessibilityRole="button" onPress={() => router.push(n.link as Href)}>
-          <Card style={n.read_at ? undefined : { borderColor: colors.accentSoftBorder, backgroundColor: colors.accentSoft }}>
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink }}>{n.title}</Text>
-            {n.body ? <P small>{n.body}</P> : null}
-            <Text style={{ fontSize: 11, color: colors.faint }}>{formatDateTime(n.created_at)}</Text>
-          </Card>
-        </Pressable>
-      ))}
+      {notes.length > 0 && (
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <H2>Obvestila</H2>
+            {unreadNotes > 0 && <Badge label={`novih ${unreadNotes}`} tone="warn" />}
+          </Row>
+          {notes.map((n) => (
+            <Pressable
+              key={n.id}
+              accessibilityRole="button"
+              onPress={() => router.push(n.link as Href)}
+              style={({ pressed }) => [styles.noteRow, pressed && { opacity: 0.7 }]}
+            >
+              <View style={[styles.dot, { backgroundColor: n.read_at ? 'transparent' : colors.accent }]} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontSize: 15, fontWeight: n.read_at ? '500' : '600', color: colors.ink }}>{n.title}</Text>
+                {n.body ? <P small muted>{n.body}</P> : null}
+                <Text style={{ fontSize: 11, color: colors.faint }}>{formatDateTime(n.created_at)}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </Card>
+      )}
 
       {stats && stats.messages + stats.swaps_accepted + stats.expenses_decided > 0 && (
-        <Card>
+        <Card style={{ backgroundColor: colors.bgAlt, borderColor: colors.bgAlt, shadowOpacity: 0 }}>
           <H2>Vaš skupni zapis</H2>
-          <P small>
-            Od {formatDay(toIso(new Date(stats.since)))}: {stats.messages} sporočil, {stats.swaps_accepted} dogovorjenih zamenjav, {stats.expenses_decided} urejenih stroškov
-            {stats.expenses_cents ? ` (${formatEur(stats.expenses_cents)} potrjenih)` : ''}.
+          <Row style={{ gap: 18 }}>
+            <Stat n={stats.messages} label="sporočil" />
+            <Stat n={stats.swaps_accepted} label="zamenjav" />
+            <Stat n={stats.expenses_decided} label="stroškov" />
+          </Row>
+          <P small muted>
+            Od {formatDay(toIso(new Date(stats.since)))}
+            {stats.expenses_cents ? `, potrjenih ${formatEur(stats.expenses_cents)}` : ''}. Zapis ostane vaš: berete in izvozite ga lahko tudi brez naročnine.
           </P>
           <Badge label={stats.chain_ok ? 'Zapis sporočil je nepoškodovan' : 'Zapis sporočil je treba preveriti'} tone={stats.chain_ok ? 'ok' : 'err'} />
-          <P small muted>Zapis ostane vaš: berete in izvozite ga lahko tudi brez naročnine.</P>
         </Card>
       )}
     </Screen>
   );
 }
 
+function Pill({ label, text }: { label: string; text: string }) {
+  return (
+    <View style={styles.pill}>
+      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>{label}</Text>
+      <Text style={{ fontSize: 15, color: colors.ink }}>{text}</Text>
+    </View>
+  );
+}
+
+function Tile({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}>
+      <Text style={{ fontSize: 22, color: colors.accent }}>+</Text>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink }}>{title}</Text>
+      <Text style={{ fontSize: 12, color: colors.muted }}>{sub}</Text>
+    </Pressable>
+  );
+}
+
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <View>
+      <Text style={{ fontSize: 26, fontWeight: '500', color: colors.ink, ...(Platform.OS === 'web' ? { fontFamily: 'Newsreader, Georgia, serif' } : {}) }}>{n}</Text>
+      <Text style={{ fontSize: 12, color: colors.muted }}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  heroLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase', color: colors.muted },
+  heroTitle: {
+    fontSize: 27,
+    lineHeight: 33,
+    fontWeight: '500',
+    letterSpacing: -0.3,
+    color: colors.ink,
+    ...(Platform.OS === 'web' ? { fontFamily: 'Newsreader, Georgia, serif' } : {}),
+  },
+  pill: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
+  tile: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: 16,
+    gap: 4,
+    ...shadow.card,
+  },
+  noteRow: { flexDirection: 'row', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.bgAlt },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
+});
+
 function LinkLine({ title, onPress }: { title: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.bgAlt }}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.bgAlt }, pressed && { opacity: 0.7 }]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         <Text style={{ fontSize: 15, color: colors.ink, flex: 1 }}>{title}</Text>
         <Text style={{ fontSize: 15, color: colors.accentDark }}>›</Text>
