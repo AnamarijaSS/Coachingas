@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router, Stack, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Pressable, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading } from '@/components/ui';
 import { AppProvider, useApp } from '@/lib/app-state';
@@ -36,6 +36,21 @@ function usePushLinks(enabled: boolean) {
   }, [enabled]);
 }
 
+// Gumb nazaj na vsakem podzaslonu. Če zgodovine ni (odprta povezava, osvežena stran), vodi na Danes.
+function BackButton({ fallback }: { fallback: Href }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Nazaj"
+      hitSlop={12}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+      style={{ paddingHorizontal: 8, paddingVertical: 4, marginLeft: Platform.OS === 'web' ? 8 : 0 }}
+    >
+      <Text style={{ fontSize: 16, color: colors.ink, fontWeight: '500' }}>‹ Nazaj</Text>
+    </Pressable>
+  );
+}
+
 function Navigator() {
   const { loading, session, family, needsPrivacy } = useApp();
   usePushLinks(!!session && !!family);
@@ -47,6 +62,8 @@ function Navigator() {
     headerTintColor: colors.ink,
     headerShadowVisible: false,
     headerBackTitle: 'Nazaj',
+    headerBackVisible: false,
+    headerLeft: () => <BackButton fallback={signedIn ? '/pregled' : '/'} />,
   } as const;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
