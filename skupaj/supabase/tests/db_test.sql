@@ -441,3 +441,14 @@ select pg_temp.login('oce@test.si'); set role authenticated;
 select pg_temp.ok(public.decide_agreement((select id from public.expense_agreements where status = 'pending'), true) = 'accepted', 'drugi starš potrdi dogovor');
 reset role;
 select pg_temp.ok((select count(*) = 1 from public.notifications where kind = 'agreement' and user_id = pg_temp.uid('mama@test.si')), 'predlagatelj izve za potrditev');
+
+-- ---------------------------------------------------------------------------
+-- Opomnik za dogodke iz koledarja
+-- ---------------------------------------------------------------------------
+insert into public.events (family_id, title, category, starts_at, created_by)
+  values (:'fam', 'Zobozdravnik', 'health', timestamptz '2030-01-15 15:30 Europe/Ljubljana', pg_temp.uid('mama@test.si')),
+         (:'fam', 'Božični nastop', 'performance', timestamptz '2030-01-15 18:00 Europe/Ljubljana', pg_temp.uid('mama@test.si'));
+select pg_temp.ok(public.generate_event_reminders(timestamptz '2030-01-14 12:00 Europe/Ljubljana') = 0, 'opomnik za dogodek ne pride pred 17. uro');
+select pg_temp.ok(public.generate_event_reminders(timestamptz '2030-01-14 18:00 Europe/Ljubljana') = 3, 'zdravje staršu pri katerem je otrok, nastop obema');
+select pg_temp.ok((select title = 'Jutri ob 15.30: zdravniški termin' from public.notifications where dedupe_key like 'event:%' and user_id = pg_temp.uid('mama@test.si') and body like 'Zobozdravnik%'), 'pri zdravju naslov brez podrobnosti');
+select pg_temp.ok(public.generate_event_reminders(timestamptz '2030-01-14 19:00 Europe/Ljubljana') = 0, 'opomnik za dogodek se ne ponovi');
