@@ -2,7 +2,7 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState, type ReactElement } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
-import { BagIcon, BallIcon, BookIcon, CalendarIcon, ChildrenIcon, ExportIcon, MessageIcon, NoteIcon, SwapIcon, WalletIcon } from '@/components/icons';
+import { BagIcon, BallIcon, BookIcon, CalendarIcon, ExportIcon, MessageIcon, NoteIcon, SwapIcon, WalletIcon } from '@/components/icons';
 import RelationCard from '@/components/RelationCard';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
 import { k, pri } from '@/lib/sklon';
@@ -185,9 +185,11 @@ export default function Pregled() {
                 ...(children[0] ? [{ label: 'Kaj spakirati', Icon: BagIcon, href: { pathname: '/otrok/[id]', params: { id: children[0].id } } }] : []),
               ]
             : [
-                { label: 'Koledar', Icon: CalendarIcon, href: '/koledar' },
-                { label: 'Otroci', Icon: ChildrenIcon, href: '/otroci' },
-                ...(myRole === 'parent' ? [{ label: 'Stroški', Icon: WalletIcon, href: '/stroski' }, { label: 'Izvoz zapisa', Icon: ExportIcon, href: '/izvoz' }] : []),
+                // Koledar in Otroci so že v spodnjem meniju, zato tu ponudimo, kar je globlje.
+                { label: 'Šola in dejavnosti', Icon: BookIcon, href: '/sola' },
+                ...(children[0] ? [{ label: 'Kaj spakirati', Icon: BagIcon, href: { pathname: '/otrok/[id]', params: { id: children[0].id } } }] : []),
+                ...(myRole === 'parent' ? [{ label: 'Stroški', Icon: WalletIcon, href: '/stroski' }] : []),
+                ...(myRole !== 'caregiver' ? [{ label: 'Izvoz zapisa', Icon: ExportIcon, href: '/izvoz' }] : []),
               ]
         }
       />

@@ -39,10 +39,14 @@ export function prepParents(e: EventRow, schedules: Schedules, overrides: Map<st
 }
 
 /** Tedenske dejavnosti na izbrani dan. */
-export function activitiesOn(day: string, activities: RecurringActivity[]): RecurringActivity[] {
+/** Ali je termin dejavnosti na ta dan odpovedan. */
+export const isCancelled = (a: RecurringActivity, day: string) => (a.cancelled_days ?? []).includes(day);
+
+/** Dejavnosti na ta dan. Odpovedani termini so izpuščeni, razen z includeCancelled. */
+export function activitiesOn(day: string, activities: RecurringActivity[], includeCancelled = false): RecurringActivity[] {
   const wd = weekdayIndex(day) + 1;
   return activities
-    .filter((a) => a.weekdays.includes(wd) && a.start_date <= day && (!a.end_date || a.end_date >= day))
+    .filter((a) => a.weekdays.includes(wd) && a.start_date <= day && (!a.end_date || a.end_date >= day) && (includeCancelled || !isCancelled(a, day)))
     .sort((x, y) => x.start_time.localeCompare(y.start_time));
 }
 

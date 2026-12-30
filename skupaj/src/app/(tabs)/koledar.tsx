@@ -16,7 +16,11 @@ import { colors } from '@/lib/theme';
 import type { EventRow, Override, Schedule, SwapRequest } from '@/lib/types';
 
 export default function Koledar() {
-  const { family, userId, canWrite, memberName, children, aiAvailable } = useApp();
+  const { family, userId, canWrite, memberName, children, aiAvailable, members, myRole } = useApp();
+  // Starš vidi »pri vas« in »pri drugem staršu«; babica in strokovnjaki vidijo oba starša po imenu.
+  const parentIds = members.filter((m) => m.role === 'parent').map((m) => m.user_id);
+  const isParent = myRole === 'parent';
+  const primary = isParent ? userId : parentIds[0] ?? null;
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -103,7 +107,7 @@ export default function Koledar() {
   const selectedParent = parentOn(selected, schedules, overrides);
   const selectedVisits = visitsOn(selected, schedules, overrides);
   const selectedEvents = events.filter((e) => toIso(new Date(e.starts_at)) === selected);
-  const initial = (id: string | null) => (id ? (id === userId ? 'V' : memberName(id).charAt(0).toUpperCase()) : '');
+  const initial = (id: string | null) => (id ? (id === userId && isParent ? 'V' : memberName(id).charAt(0).toUpperCase()) : '');
   const onThisMonth = year === now.getFullYear() && month === now.getMonth();
 
   return (
@@ -141,8 +145,16 @@ export default function Koledar() {
       )}
 
       <Row style={{ gap: 14 }}>
-        <Legend color={colors.accentSoft} border={colors.accentSoftBorder} label="V = pri vas" />
-        <Legend color={colors.other} border={colors.otherBorder} label="pri drugem staršu" />
+        {isParent ? (
+          <>
+            <Legend color={colors.accentSoft} border={colors.accentSoftBorder} label="V = pri vas" />
+            <Legend color={colors.other} border={colors.otherBorder} label="pri drugem staršu" />
+          </>
+        ) : (
+          parentIds.slice(0, 2).map((id, i) => (
+            <Legend key={id} color={i === 0 ? colors.accentSoft : colors.other} border={i === 0 ? colors.accentSoftBorder : colors.otherBorder} label={`${initial(id)} = ${pri(memberName(id))}`} />
+          ))
+        )}
         {schedule?.visits?.length ? <Text style={{ fontSize: 12, color: colors.muted }}>+ = obisk</Text> : null}
       </Row>
 
@@ -155,7 +167,7 @@ export default function Koledar() {
         {cells.map((day, i) => {
           if (!day) return <View key={`e${i}`} style={{ width: `${100 / 7}%`, height: 50 }} />;
           const who = parentOn(day, schedules, overrides);
-          const mine = who === userId;
+          const mine = who === primary;
           const holiday = holidayName(day);
           const isPendingDay = pending.some((s) => s.days.includes(day) || s.return_days.includes(day));
           const hasEvent = events.some((e) => toIso(new Date(e.starts_at)) === day);
@@ -164,7 +176,7 @@ export default function Koledar() {
             <View key={day} style={{ width: `${100 / 7}%`, padding: 2 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${formatDay(day)}, ${who ? (mine ? 'pri meni' : pri(memberName(who))) : 'brez urnika'}${dayVisits.length ? `, obisk ${dayVisits.map(visitTime).join(', ')}` : ''}${holiday ? `, ${holiday}` : ''}`}
+                accessibilityLabel={`${formatDay(day)}, ${who ? (who === userId ? 'pri meni' : pri(memberName(who))) : 'brez urnika'}${dayVisits.length ? `, obisk ${dayVisits.map(visitTime).join(', ')}` : ''}${holiday ? `, ${holiday}` : ''}`}
                 onPress={() => setSelected(day)}
                 style={{
                   height: 48,
@@ -201,7 +213,7 @@ export default function Koledar() {
         })}
       </View>
 
-      <Card style={{ backgroundColor: selectedParent ? (selectedParent === userId ? colors.accentSoft : colors.other) : colors.surface, borderColor: selectedParent ? (selectedParent === userId ? colors.accentSoftBorder : colors.otherBorder) : colors.border }}>
+      <Card style={{ backgroundColor: selectedParent ? (selectedParent === primary ? colors.accentSoft : colors.other) : colors.surface, borderColor: selectedParent ? (selectedParent === primary ? colors.accentSoftBorder : colors.otherBorder) : colors.border }}>
         <H2>{selected === today ? `Danes, ${formatDay(selected)}` : formatDay(selected)}</H2>
         <P small>
           {selectedParent ? (selectedParent === userId ? 'Otroci so pri vas.' : `Otroci so ${pri(memberName(selectedParent))}.`) : 'Za ta dan urnik ni nastavljen.'}

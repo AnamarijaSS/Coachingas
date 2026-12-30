@@ -7,7 +7,7 @@ import { useApp } from '@/lib/app-state';
 import { parentOn } from '@/lib/custody';
 import { addDays, formatDay, formatTime, toIso, todayIso } from '@/lib/dates';
 import { pri } from '@/lib/sklon';
-import { activitiesOn, driverFor, hhmm, inPrep, prepParents, prepStart, useSchool } from '@/lib/sola';
+import { activitiesOn, driverFor, hhmm, inPrep, isCancelled, prepParents, prepStart, useSchool } from '@/lib/sola';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { EventRow, RecurringActivity } from '@/lib/types';
@@ -38,7 +38,7 @@ export default function Sola() {
   const week: { day: string; a: RecurringActivity }[] = [];
   for (let i = 0; i < 7; i++) {
     const d = addDays(today, i);
-    for (const a of activitiesOn(d, school.activities)) week.push({ day: d, a });
+    for (const a of activitiesOn(d, school.activities, true)) week.push({ day: d, a });
   }
 
   async function setDriver(a: RecurringActivity, day: string, driver: string | null) {
@@ -67,6 +67,14 @@ export default function Sola() {
     const { error: err } = await supabase.from('events').update({ result: text }).eq('id', e.id);
     if (err) return setError(errorText(err));
     setResults((r) => ({ ...r, [e.id]: '' }));
+    load();
+  }
+
+  async function toggleCancel(a: RecurringActivity, day: string) {
+    const cur = a.cancelled_days ?? [];
+    const next = cur.includes(day) ? cur.filter((x) => x !== day) : [...cur.filter((x) => x >= today), day];
+    const { error: err } = await supabase.from('recurring_activities').update({ cancelled_days: next }).eq('id', a.id);
+    if (err) setError(errorText(err));
     load();
   }
 
@@ -173,19 +181,25 @@ export default function Sola() {
       {week.map(({ day, a }) => {
         const { driver, agreed } = driverFor(a, day, school.drivers, school.schedules, school.overrides);
         const mine = driver === userId;
+        const cancelled = isCancelled(a, day);
         return (
-          <Card key={`${a.id}-${day}`}>
+          <Card key={`${a.id}-${day}`} style={cancelled ? { opacity: 0.75 } : undefined}>
             <Text style={{ fontSize: 13, color: colors.accentDark, fontWeight: '600' }}>
               {day === today ? 'Danes' : day === addDays(today, 1) ? 'Jutri' : formatDay(day)} · {hhmm(a.start_time)}
               {a.end_time ? `–${hhmm(a.end_time)}` : ''}
             </Text>
-            <H2>{a.title}</H2>
+            <H2>{cancelled ? `${a.title} · odpovedano` : a.title}</H2>
             <P small muted>{[childName(a.child_id), a.location].filter(Boolean).join(' · ')}</P>
-            <P small>
-              Pelje: <Text style={{ fontWeight: '600' }}>{who(driver)}</Text>
-              {agreed ? ' (dogovorjeno)' : ''}
-            </P>
-            {canWrite && (
+            {cancelled ? (
+              <P small>Ta termin odpade. Nihče ne pelje.</P>
+            ) : (
+              <P small>
+                Pelje: <Text style={{ fontWeight: '600' }}>{who(driver)}</Text>
+                {agreed ? ' (dogovorjeno)' : ''}
+              </P>
+            )}
+            {canWrite && cancelled && <Button variant="link" title="Termin vseeno velja" onPress={() => toggleCancel(a, day)} />}
+            {canWrite && !cancelled && (
               <Row>
                 {!mine && <Button flex variant="secondary" title="Peljem jaz" onPress={() => setDriver(a, day, userId)} />}
                 {mine && otherParent && (
@@ -193,6 +207,7 @@ export default function Sola() {
                 )}
               </Row>
             )}
+            {canWrite && !cancelled && <Button variant="link" title="Odpovej ta termin" onPress={() => toggleCancel(a, day)} />}
           </Card>
         );
       })}
@@ -234,7 +249,12 @@ export default function Sola() {
               {a.weekdays.map((d) => ['pon', 'tor', 'sre', 'čet', 'pet', 'sob', 'ned'][d - 1]).join(', ')} ob {hhmm(a.start_time)}
             </P>
           </View>
-          {canWrite && <Button variant="link" title="Ne hodi več" onPress={() => removeActivity(a)} />}
+          {canWrite && (
+            <View style={{ alignItems: 'flex-end' }}>
+              <Button variant="link" title="Uredi" onPress={() => router.push({ pathname: '/dejavnost', params: { id: a.id } })} />
+              <Button variant="link" title="Ne hodi več" onPress={() => removeActivity(a)} />
+            </View>
+          )}
         </Row>
       ))}
     </Screen>

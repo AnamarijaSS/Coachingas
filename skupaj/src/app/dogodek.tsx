@@ -63,7 +63,7 @@ export default function Dogodek() {
     router.back();
   }
 
-  if (!canWrite) return <Screen><P>Dogodek lahko doda starš z aktivno naročnino.</P></Screen>;
+  if (!canWrite) return <Screen><P>Dogodke dodajata starša. Vse jih vidite v koledarju.</P></Screen>;
 
   return (
     <Screen>

@@ -467,3 +467,28 @@ select pg_temp.ok((select count(*) = 3 from public.custody_days(:'fam', date '20
 select pg_temp.ok(has_function_privilege('service_role', 'public.generate_event_reminders(timestamptz)', 'execute'), 'strežnik sme klicati opomnik za dogodke');
 select pg_temp.ok(has_function_privilege('service_role', 'public.custody_days(uuid, date, date)', 'execute'), 'strežnik sme brati dneve bivanja');
 select pg_temp.ok(not has_function_privilege('authenticated', 'public.custody_days(uuid, date, date)', 'execute'), 'uporabnik ne more brati dni bivanja tuje družine');
+
+-- ---------------------------------------------------------------------------
+-- Dejavnosti: urejanje in odpoved termina
+-- ---------------------------------------------------------------------------
+insert into public.recurring_activities (family_id, title, weekdays, start_time, start_date, created_by)
+  values (:'fam', 'klavir', array[3]::smallint[], '16:00', current_date, pg_temp.uid('mama@test.si'));
+select pg_temp.login('mama@test.si');
+set role authenticated;
+update public.recurring_activities set cancelled_days = array[current_date + 7] where title = 'klavir';
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.notifications where title like 'Odpovedano: klavir%' and user_id = pg_temp.uid('oce@test.si')), 'oče izve za odpovedan termin');
+select pg_temp.ok((select count(*) = 1 from public.notifications where title like 'Odpovedano: klavir%' and user_id = pg_temp.uid('babica@test.si')), 'babica izve za odpovedan termin');
+select pg_temp.ok((select count(*) = 0 from public.notifications where title like 'Odpovedano: klavir%' and user_id = pg_temp.uid('mama@test.si')), 'kdor odpove, ne dobi obvestila');
+select pg_temp.ok((select count(*) = 0 from public.notifications where title like 'Odpovedano: klavir%' and user_id = pg_temp.uid('coach@test.si')), 'strokovnjak ne dobi obvestila o dejavnosti');
+select pg_temp.ok(public.activity_driver((select id from public.recurring_activities where title = 'klavir'), current_date + 7) is null, 'na odpovedan dan nihče ne pelje');
+select pg_temp.login('mama@test.si');
+set role authenticated;
+update public.recurring_activities set start_time = '16:30' where title = 'klavir';
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.notifications where title = 'Spremenjeno: klavir' and user_id = pg_temp.uid('oce@test.si')), 'oče izve za spremenjen čas');
+select pg_temp.login('babica@test.si');
+set role authenticated;
+update public.recurring_activities set cancelled_days = '{}' where title = 'klavir';
+reset role;
+select pg_temp.ok((select cardinality(cancelled_days) = 1 from public.recurring_activities where title = 'klavir'), 'babica dejavnosti ne more spreminjati');

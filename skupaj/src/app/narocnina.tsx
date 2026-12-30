@@ -21,7 +21,7 @@ async function openUrl(url: string) {
 
 export default function Narocnina() {
   const params = useLocalSearchParams<{ placilo?: string }>();
-  const { subscription, hasAccess, plans, refresh, family, otherParent, memberName } = useApp();
+  const { subscription, hasAccess, plans, refresh, family, otherParent, memberName, myRole } = useApp();
   const [chosen, setChosen] = useState<PlanId>('standard');
   const [years, setYears] = useState<1 | 2>(1);
   const [forBoth, setForBoth] = useState(false);
@@ -95,6 +95,14 @@ export default function Narocnina() {
   const isStripe = subscription?.source === 'stripe' && !!subscription.stripe_customer_id;
   const isComp = subscription?.status === 'comp' && hasAccess;
   const isPaidActive = subscription?.status === 'active' && hasAccess;
+
+  if (myRole && myRole !== 'parent') {
+    return (
+      <Screen>
+        <P>Naročnino plačata starša. Vi aplikacijo uporabljate brezplačno, dokler vas imata v družini.</P>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

@@ -12,7 +12,7 @@ import type { Message, MessageRead } from '@/lib/types';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export default function Izvoz() {
-  const { family, memberName, session } = useApp();
+  const { family, memberName, session, myRole } = useApp();
   const [messages, setMessages] = useState<Message[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [broken, setBroken] = useState<number | null | undefined>(undefined);
@@ -91,6 +91,14 @@ export default function Izvoz() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (myRole === 'caregiver') {
+    return (
+      <Screen>
+        <P>Izvoz sporočil je na voljo staršema in strokovnjakom. Sporočil med staršema ne vidite.</P>
+      </Screen>
+    );
   }
 
   return (

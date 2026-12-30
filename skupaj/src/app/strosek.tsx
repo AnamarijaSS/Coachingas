@@ -12,7 +12,7 @@ import { errorText, supabase } from '@/lib/supabase';
 import type { Expense, ExpenseAgreement } from '@/lib/types';
 
 export default function Strosek() {
-  const { family, children, canWrite, aiAvailable: aiOn, can, userId, otherParent, memberName } = useApp();
+  const { family, children, canWrite, aiAvailable: aiOn, can, userId, otherParent, memberName, myRole } = useApp();
   const aiAvailable = aiOn && can('premium');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -181,7 +181,7 @@ export default function Strosek() {
     }
   }
 
-  if (!canWrite) return <Screen><P>Strošek lahko vnese starš z aktivno naročnino. Vse vnesene stroške še naprej vidite.</P></Screen>;
+  if (!canWrite) return <Screen><P>{myRole === 'parent' ? 'Strošek lahko vnese starš z aktivno naročnino. Vse vnesene stroške še naprej vidite.' : 'Stroške vpisujeta starša.'}</P></Screen>;
 
   return (
     <Screen>

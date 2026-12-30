@@ -121,12 +121,14 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         setTopicRequired(false);
         return;
       }
-      const [mRes, cRes, aiRes, lcRes] = await Promise.all([
+      const [mRes, cRes, lcRes] = await Promise.all([
         supabase.from('family_members').select('family_id, user_id, role, label').eq('family_id', fam.id),
         supabase.from('children').select('*').eq('family_id', fam.id).order('birth_date', { ascending: true }),
-        supabase.rpc('ai_members', { p_family: fam.id }),
         supabase.rpc('topic_required', { p_family: fam.id }),
       ]);
+      // Skrbnik (babica) sporočil ne vidi, zato zanj AI podatkov ne beremo.
+      const myMember = ((mRes.data ?? []) as Member[]).find((m) => m.user_id === userId);
+      const aiRes = myMember?.role === 'caregiver' ? { data: [] } : await supabase.rpc('ai_members', { p_family: fam.id });
       setTopicRequired(lcRes.data === true);
       setAiUsers(((aiRes.data ?? []) as unknown[]).map((x) => String(typeof x === 'object' && x ? Object.values(x)[0] : x)));
       const ms = (mRes.data ?? []) as Member[];

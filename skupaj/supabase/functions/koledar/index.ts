@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
       .eq("family_id", fam)
       .gte("starts_at", from + "T00:00:00Z")
       .lte("starts_at", to + "T23:59:59Z"),
-    admin.from("recurring_activities").select("id, title, child_id, weekdays, start_time, end_time, location, start_date, end_date").eq("family_id", fam),
+    admin.from("recurring_activities").select("id, title, child_id, weekdays, start_time, end_time, location, start_date, end_date, cancelled_days").eq("family_id", fam),
     admin.from("children").select("id, name").eq("family_id", fam),
     admin.from("families").select("name").eq("id", fam).maybeSingle(),
     admin.from("activity_drivers").select("activity_id, day, driver_id").eq("family_id", fam).gte("day", from).lte("day", to),
@@ -119,10 +119,10 @@ Deno.serve(async (req) => {
   // Tedenske dejavnosti: vsak termin posebej, da je viden voznik.
   const drv = new Map(((drivers ?? []) as { activity_id: string; day: string; driver_id: string }[]).map((d) => [`${d.activity_id}:${d.day}`, d.driver_id]));
   const custody = new Map(list.map((d) => [d.day, d.parent]));
-  for (const a of (acts ?? []) as { id: string; title: string; child_id: string | null; weekdays: number[]; start_time: string; end_time: string | null; location: string; start_date: string; end_date: string | null }[]) {
+  for (const a of (acts ?? []) as { id: string; title: string; child_id: string | null; weekdays: number[]; start_time: string; end_time: string | null; location: string; start_date: string; end_date: string | null; cancelled_days: string[] | null }[]) {
     for (let d = a.start_date > from ? a.start_date : from; d <= to; d = addDays(d, 1)) {
       if (a.end_date && d > a.end_date) break;
-      if (!a.weekdays.includes(isoWeekday(d))) continue;
+      if (!a.weekdays.includes(isoWeekday(d)) || (a.cancelled_days ?? []).includes(d)) continue;
       const driver = drv.get(`${a.id}:${d}`) ?? custody.get(d) ?? null;
       const who = childName(a.child_id);
       const t1 = a.start_time.replace(":", "") + "00";

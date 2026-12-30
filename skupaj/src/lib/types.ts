@@ -128,6 +128,7 @@ export type RecurringActivity = {
   location: string;
   start_date: string;
   end_date: string | null;
+  cancelled_days?: string[];
 };
 
 export type ActivityDriver = { activity_id: string; family_id: string; day: string; driver_id: string | null };

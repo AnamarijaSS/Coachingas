@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Chip, ErrorText, Field, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
@@ -18,6 +18,7 @@ function parseTime(input: string): string | null {
 
 export default function Dejavnost() {
   const { family, children, canWrite } = useApp();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const [title, setTitle] = useState('');
   const [childId, setChildId] = useState<string | null>(children.length === 1 ? children[0].id : null);
   const [days, setDays] = useState<number[]>([]);
@@ -26,6 +27,19 @@ export default function Dejavnost() {
   const [location, setLocation] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!id) return;
+    supabase.from('recurring_activities').select('*').eq('id', id).maybeSingle().then(({ data }) => {
+      if (!data) return setError('Dejavnosti ni bilo mogoče najti.');
+      setTitle(data.title);
+      setChildId(data.child_id);
+      setDays(data.weekdays);
+      setFrom(data.start_time.replace(':', '.'));
+      setTo((data.end_time ?? '').replace(':', '.'));
+      setLocation(data.location ?? '');
+    });
+  }, [id]);
 
   const toggleDay = (d: number) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
 
@@ -40,15 +54,10 @@ export default function Dejavnost() {
     if (end === null) return setError('Konec vpišite kot 18.30 ali pustite prazno.');
     if (end && end <= start) return setError('Konec mora biti po začetku.');
     setBusy(true);
-    const { error: e } = await supabase.from('recurring_activities').insert({
-      family_id: family.id,
-      child_id: childId,
-      title: title.trim(),
-      weekdays: days,
-      start_time: start,
-      end_time: end,
-      location: location.trim(),
-    });
+    const row = { child_id: childId, title: title.trim(), weekdays: days, start_time: start, end_time: end, location: location.trim() };
+    const { error: e } = id
+      ? await supabase.from('recurring_activities').update(row).eq('id', id)
+      : await supabase.from('recurring_activities').insert({ ...row, family_id: family.id });
     setBusy(false);
     if (e) return setError(errorText(e));
     router.back();
@@ -58,9 +67,10 @@ export default function Dejavnost() {
 
   return (
     <Screen>
-      <P muted small>
+      <Stack.Screen options={{ title: id ? 'Uredi dejavnost' : 'Nova dejavnost' }} />
+      {!id && <P muted small>
         Za vse, kar se ponavlja vsak teden: šport, glasbena šola, krožek, inštrukcije. Vpišete enkrat, pokaže se vsak teden. Prevoz samodejno prevzame starš, pri katerem je otrok tisti dan. Za posamezen termin se lahko dogovorita drugače.
-      </P>
+      </P>}
       <Field label="Kaj" value={title} onChangeText={setTitle} placeholder="npr. Nogomet, klavir, pevski zbor" />
       <P small>Otrok</P>
       <Row>
@@ -85,7 +95,8 @@ export default function Dejavnost() {
       </Row>
       <Field label="Kraj (neobvezno)" value={location} onChangeText={setLocation} placeholder="npr. Športna dvorana Tabor" />
       <ErrorText>{error}</ErrorText>
-      <Button title="Shrani dejavnost" onPress={save} loading={busy} />
+      <Button title={id ? 'Shrani spremembe' : 'Shrani dejavnost'} onPress={save} loading={busy} />
+      {id ? <P small muted>Sprememba velja za vse prihodnje termine. Drugi starš dobi obvestilo.</P> : null}
     </Screen>
   );
 }

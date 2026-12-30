@@ -202,7 +202,7 @@ export default function Nastavitve() {
             <Chip key={m.id} label={m.label} selected={prefs.email_mode === m.id} onPress={() => change({ email_mode: m.id })} />
           ))}
         </Row>
-        <P small muted>{EMAIL_MODES.find((m) => m.id === prefs.email_mode)?.hint}</P>
+        <P small muted>{(EMAIL_MODES.find((m) => m.id === prefs.email_mode)?.hint ?? '').replace(myRole === 'parent' ? /$^/ : / Opomnik pred koncem preizkusa in pred podaljšanjem naročnine vseeno dobite\./, '')}</P>
         {prefs.email_mode === 'dnevno' && (
           <Row>
             {[8, 12, 18, 20].map((h) => (
