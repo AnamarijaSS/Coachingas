@@ -12,7 +12,7 @@ const EMPTY_HEALTH = { allergies: '', conditions: '', pediatrician: '', dentist:
 
 export default function OtrokScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { children, family, canWrite, refresh, memberName } = useApp();
+  const { children, family, canWrite, refresh, roleName } = useApp();
   const child = children.find((c) => c.id === id);
   const [health, setHealth] = useState<ChildHealth | null>(null);
   const [meds, setMeds] = useState<Medication[]>([]);
@@ -213,7 +213,7 @@ export default function OtrokScreen() {
             <KeyValue k="Cepljenja" v={health?.vaccinations ?? ''} />
             {health?.updated_by ? (
               <P small muted>
-                Zadnja sprememba: {memberName(health.updated_by)}, {formatDateTime(health.updated_at)}
+                Zadnja sprememba: {roleName(health.updated_by)}, {formatDateTime(health.updated_at)}
               </P>
             ) : null}
           </Card>

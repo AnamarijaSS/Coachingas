@@ -26,7 +26,7 @@ function years(n: number): string {
 }
 
 export default function Otroci() {
-  const { family, children, canWrite, refresh, memberName } = useApp();
+  const { family, children, canWrite, refresh, roleName } = useApp();
   const [health, setHealth] = useState<ChildHealth[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [adding, setAdding] = useState(false);
@@ -129,7 +129,7 @@ export default function Otroci() {
       {activity.length > 0 && <H2>Zadnje spremembe</H2>}
       {activity.map((a) => (
         <P key={a.id} small muted>
-          {formatDateTime(a.created_at)} · {a.actor_id ? memberName(a.actor_id) : 'Nestalong'} ·{' '}
+          {formatDateTime(a.created_at)} · {a.actor_id ? roleName(a.actor_id) : 'Nestalong'} ·{' '}
           {a.action === 'insert' ? 'dodano' : a.action === 'delete' ? 'izbrisano' : 'spremenjeno'}: {TABLE_LABEL[a.table_name] ?? a.table_name}
         </P>
       ))}

@@ -247,7 +247,7 @@ export default function Koledar() {
         {selectedEvents.map((e) => (
           <P key={e.id} small>
             {formatTime(e.starts_at)} · {eventTitle(e)}
-            {e.responsible_id ? ` · ${memberName(e.responsible_id)}` : ''}
+            {e.responsible_id ? ` · ${roleName(e.responsible_id)}` : ''}
           </P>
         ))}
       </Card>

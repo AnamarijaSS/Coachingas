@@ -1,5 +1,5 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
 import { BagIcon, BallIcon, BookIcon, CalendarIcon, ExportIcon, MessageIcon, NoteIcon, SwapIcon, WalletIcon } from '@/components/icons';
@@ -9,13 +9,13 @@ import { k, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
-import { formatEur, otherShareCents } from '@/lib/money';
+import { balanceFor, currentAgreements, formatEur, otherShareCents } from '@/lib/money';
 import { mislDneva } from '@/lib/misli';
 import { activitiesOn, driverFor, eventTitle, hhmm, inPrep, useSchool } from '@/lib/sola';
 import { PUSH_SUPPORTED } from '@/lib/push';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors, fonts, radius, shadow } from '@/lib/theme';
-import type { AppNotification, EventRow, Expense, FamilyStats, Override, Schedule, SwapRequest } from '@/lib/types';
+import type { AppNotification, EventRow, Expense, ExpenseAgreement, FamilyStats, Override, Schedule, Settlement, SwapRequest } from '@/lib/types';
 
 type Handover = { day: string; to: string } | null;
 
@@ -26,6 +26,11 @@ export default function Pregled() {
   const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [allExpenses, setAllExpenses] = useState<Expense[]>([]);
+  const [settlements, setSettlements] = useState<Settlement[]>([]);
+  const [confirmedIds, setConfirmedIds] = useState<Set<string>>(new Set());
+  const [agreements, setAgreements] = useState<ExpenseAgreement[]>([]);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [unread, setUnread] = useState(0);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [notes, setNotes] = useState<AppNotification[]>([]);
@@ -73,12 +78,20 @@ export default function Pregled() {
     setHasPushToken((t.data ?? []).length > 0);
 
     if (isPrivate) {
-      const [ex, msgs, st] = await Promise.all([
-        supabase.from('expenses').select('*').eq('family_id', family.id).eq('status', 'pending'),
+      const [ex, msgs, st, se, ss, ag] = await Promise.all([
+        supabase.from('expenses').select('*').eq('family_id', family.id).in('status', ['pending', 'approved']).limit(1000),
         supabase.from('messages').select('id').eq('family_id', family.id).neq('sender_id', userId).order('seq', { ascending: false }).limit(200),
         supabase.rpc('family_stats', { p_family: family.id }),
+        supabase.from('settlements').select('*').eq('family_id', family.id),
+        supabase.from('settlement_status').select('settlement_id, status').eq('family_id', family.id),
+        supabase.from('expense_agreements').select('*').eq('family_id', family.id).order('created_at', { ascending: false }).limit(20),
       ]);
-      setExpenses((ex.data ?? []) as Expense[]);
+      const exList = (ex.data ?? []) as Expense[];
+      setExpenses(exList.filter((x) => x.status === 'pending'));
+      setAllExpenses(exList);
+      setSettlements((se.data ?? []) as Settlement[]);
+      setConfirmedIds(new Set(((ss.data ?? []) as { settlement_id: string; status: string }[]).filter((x) => x.status === 'confirmed').map((x) => x.settlement_id)));
+      setAgreements((ag.data ?? []) as ExpenseAgreement[]);
       const ids = (msgs.data ?? []).map((m) => m.id);
       if (ids.length) {
         const { data: reads } = await supabase.from('message_reads').select('message_id').eq('user_id', userId).in('message_id', ids);
@@ -87,17 +100,46 @@ export default function Pregled() {
       setStats((st.data as FamilyStats) ?? null);
     }
 
+    setUpdatedAt(new Date());
     // Prikazana obvestila označimo kot prebrana; poudarek ostane do naslednjega odprtja.
     const unseen = list.filter((x) => !x.read_at).map((x) => x.id);
     if (unseen.length) await supabase.from('notifications').update({ read_at: new Date().toISOString() }).in('id', unseen);
   }, [family, userId, isPrivate, today]);
 
+  // Ob vrnitvi na zaslon in vsako minuto, dokler je odprt.
   useFocusEffect(
     useCallback(() => {
       load();
       loadSchool();
+      const t = setInterval(() => {
+        load();
+        loadSchool();
+      }, 60000);
+      return () => clearInterval(t);
     }, [load, loadSchool]),
   );
+
+  // V živo: ko drugi starš kaj pošlje, potrdi ali spremeni, se zaslon osveži v sekundi.
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!family) return;
+    const again = () => {
+      if (reloadTimer.current) clearTimeout(reloadTimer.current);
+      reloadTimer.current = setTimeout(() => {
+        load();
+        loadSchool();
+      }, 800);
+    };
+    const tables = ['swap_requests', 'expenses', 'settlements', 'settlement_status', 'expense_agreements', 'custody_overrides', 'custody_schedules', 'events', 'event_attendance', 'recurring_activities', 'activity_drivers', 'messages'];
+    let ch = supabase.channel(`danes-${family.id}`);
+    for (const table of tables) ch = ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${family.id}` }, again);
+    if (userId) ch = ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, again);
+    ch.subscribe();
+    return () => {
+      if (reloadTimer.current) clearTimeout(reloadTimer.current);
+      supabase.removeChannel(ch);
+    };
+  }, [family, userId, load, loadSchool]);
 
   const who = schedule === undefined ? undefined : parentOn(today, schedules, overrides);
   // Urnik, ki je shranjen, a se začne pozneje (na primer naslednji ponedeljek).
@@ -124,6 +166,8 @@ export default function Pregled() {
     const d = toIso(new Date(e.starts_at));
     if (d < today || d > addDays(today, 14)) continue;
     const answered = school.attendance.some((x) => x.event_id === e.id && x.user_id === userId);
+    // Starš brez odgovora vidi nastop v »Čaka na vas«, zato ga tu ne ponavljamo.
+    if (!answered && myRole === 'parent') continue;
     schoolItems.push(`${e.title}, ${dayWord(d)}${answered ? '' : ': ali pridete?'}`);
   }
   let handover: Handover = null;
@@ -142,7 +186,29 @@ export default function Pregled() {
   const swapsMine = swaps.filter((s) => s.requested_by === userId);
   const expensesForMe = expenses.filter((x) => x.paid_by !== userId);
   const expensesMine = expenses.filter((x) => x.paid_by === userId);
-  const todo = (myRole === 'parent' ? swapsForMe.length + expensesForMe.length : 0) + unread;
+  const { pending: proposal } = currentAgreements(agreements);
+  const proposalForMe = myRole === 'parent' && proposal && proposal.proposed_by !== userId ? proposal : null;
+  const receiptsForMe = myRole === 'parent' ? settlements.filter((x) => x.to_user === userId && !confirmedIds.has(x.id)) : [];
+  const attendanceForMe =
+    myRole === 'parent'
+      ? school.performances.filter((e) => {
+          const d = toIso(new Date(e.starts_at));
+          return d >= today && d <= addDays(today, 14) && !school.attendance.some((x) => x.event_id === e.id && x.user_id === userId);
+        })
+      : [];
+  const todo =
+    (myRole === 'parent' ? swapsForMe.length + expensesForMe.length + receiptsForMe.length + attendanceForMe.length + (proposalForMe ? 1 : 0) : 0) + unread;
+  const balance = userId && myRole === 'parent' ? balanceFor(userId, allExpenses, settlements, confirmedIds) : 0;
+  // Moji prevozi v naslednjih 7 dneh.
+  const myDrives: string[] = [];
+  if (myRole === 'parent') {
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(today, i);
+      for (const a of activitiesOn(d, school.activities)) {
+        if (driverFor(a, d, school.drivers, school.schedules, school.overrides).driver === userId) myDrives.push(`${a.title} ${dayWord(d)} ob ${hhmm(a.start_time)}`);
+      }
+    }
+  }
 
   const firstSteps: { title: string; href: Href }[] = [];
   if (myRole === 'parent') {
@@ -260,12 +326,41 @@ export default function Pregled() {
             expensesForMe.map((x) => (
               <LinkLine key={x.id} title={`Strošek za potrditev: ${x.description}, vaš del ${formatEur(otherShareCents(x))}`} onPress={() => router.push('/stroski')} />
             ))}
+          {proposalForMe && <LinkLine title="Predlog dogovora o razdelitvi stroškov" onPress={() => router.push('/stroski')} />}
+          {receiptsForMe.map((x) => (
+            <LinkLine key={x.id} title={`Potrdite prejem vračila: ${formatEur(x.amount_cents)}`} onPress={() => router.push('/stroski')} />
+          ))}
+          {attendanceForMe.map((e) => (
+            <LinkLine key={e.id} title={`${e.title}, ${dayWord(toIso(new Date(e.starts_at)))}: ali pridete?`} onPress={() => router.push('/sola')} />
+          ))}
           {todo === 0 && <P small muted>Vse je urejeno. Ko vam drugi starš kaj pošlje, se pokaže tukaj.</P>}
+        </Card>
+      )}
+
+      {myRole === 'parent' && (
+        <Card>
+          <H2>Vaše stanje</H2>
+          <LinkLine
+            title={
+              balance > 0
+                ? `Stroški: ${otherParent ? memberName(otherParent.user_id) : 'drugi starš'} vam vrne ${formatEur(balance)}`
+                : balance < 0
+                  ? `Stroški: drugemu staršu vrnete ${formatEur(-balance)}`
+                  : 'Stroški so poravnani'
+            }
+            onPress={() => router.push('/stroski')}
+          />
+          <LinkLine
+            title={myDrives.length ? `Peljete v 7 dneh: ${myDrives.slice(0, 3).join(', ')}${myDrives.length > 3 ? ` in še ${myDrives.length - 3}` : ''}` : 'V naslednjih 7 dneh ne peljete na dejavnosti'}
+            onPress={() => router.push('/sola')}
+          />
           {(swapsMine.length > 0 || expensesMine.length > 0) && (
-            <P small muted>
-              Na odgovor čaka: {[swapsMine.length && `prošenj ${swapsMine.length}`, expensesMine.length && `stroškov ${expensesMine.length}`].filter(Boolean).join(', ')}.
-            </P>
+            <LinkLine
+              title={`Na odgovor drugega starša čaka: ${[swapsMine.length && `prošenj ${swapsMine.length}`, expensesMine.length && `stroškov ${expensesMine.length}`].filter(Boolean).join(', ')}`}
+              onPress={() => router.push(expensesMine.length ? '/stroski' : '/koledar')}
+            />
           )}
+          {updatedAt && <P small muted>Posodobljeno ob {updatedAt.toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' }).replace(':', '.')}. Spremembe se pokažejo same.</P>}
         </Card>
       )}
 
