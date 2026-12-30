@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Chip, ErrorText, Field, H2, P, Row, Screen } from '@/components/ui';
 import { cap, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
-import { PATTERNS, buildCycle, hasVisits, type PatternId } from '@/lib/custody';
-import { addDays, formatDay, formatUserDate, parseUserDate, todayIso, weekdayIndex } from '@/lib/dates';
+import { PATTERNS, buildCycle, hasVisits, scheduleFor, type PatternId } from '@/lib/custody';
+import { addDays, daysBetween, formatDay, formatUserDate, parseUserDate, todayIso, weekdayIndex } from '@/lib/dates';
+import type { Schedule } from '@/lib/types';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
@@ -35,6 +36,49 @@ export default function Urnik() {
   ]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState<{ from: string; aligned: boolean } | null>(null);
+
+  // Obstoječ urnik napolni obrazec, da ga uredite in ne vnašate znova.
+  useEffect(() => {
+    if (!family || !userId) return;
+    supabase
+      .from('custody_schedules')
+      .select('*')
+      .eq('family_id', family.id)
+      .order('created_at', { ascending: false })
+      .limit(50)
+      .then(({ data }) => {
+        const list = (data ?? []) as Schedule[];
+        const today = todayIso();
+        const cur = scheduleFor(today, list) ?? list.filter((x) => x.start_date > today).sort((x, y) => x.start_date.localeCompare(y.start_date))[0];
+        if (!cur || cur.cycle.length === 0) return;
+        if (PATTERNS.some((p) => p.id === cur.pattern)) setPattern(cur.pattern as PatternId);
+        setFirstIsMe(cur.cycle[0] === userId);
+        // Začetek: ta ponedeljek, če se cikel tu začne; sicer prvi ponedeljek, ko se začne, da se tedna ne zamakneta.
+        const thisMonday = addDays(today, -weekdayIndex(today));
+        let from = cur.start_date;
+        let aligned = true;
+        if (cur.start_date <= thisMonday) {
+          const len = cur.cycle.length;
+          const off = ((daysBetween(cur.start_date, thisMonday) % len) + len) % len;
+          from = off === 0 ? thisMonday : addDays(thisMonday, len - off);
+          aligned = off === 0;
+        }
+        setStart(formatUserDate(from));
+        setEditing({ from, aligned });
+        if (cur.visits?.length) {
+          setVisits(
+            cur.visits.map((v) => ({
+              weekday: v.weekday,
+              start: v.start.replace(':', '.'),
+              end: v.end.replace(':', '.'),
+              every: v.every === 2 ? 2 : 1,
+              week: v.week === 1 ? 1 : 0,
+            })),
+          );
+        }
+      });
+  }, [family, userId]);
   const withVisits = hasVisits(pattern);
   const otherName = otherParent ? memberName(otherParent.user_id) : 'Drugi starš';
 
@@ -85,7 +129,8 @@ export default function Urnik() {
     });
     setBusy(false);
     if (e) return setError(errorText(e));
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/koledar');
   }
 
   if (!canWrite) {
@@ -98,9 +143,18 @@ export default function Urnik() {
 
   return (
     <Screen>
-      <P muted>
-        Izberite dogovor, ki ga že imata. Velja od izbranega ponedeljka naprej. Prejšnji urnik ostane v zgodovini, sprejete zamenjave pa veljajo naprej.
-      </P>
+      {editing ? (
+        <Card style={{ backgroundColor: colors.accentSoft, borderColor: colors.accentSoftBorder }}>
+          <P small>
+            Urejate trenutni urnik. Spremenite samo, kar je drugače, in shranite. Spremembe veljajo od {formatDay(editing.from).replace(/\.$/, '')}
+            {editing.aligned ? '' : ', ko se začne nov krog urnika, da se tedna ne zamakneta'}. Dnevi prej ostanejo, kot so bili, sprejete zamenjave pa veljajo naprej.
+          </P>
+        </Card>
+      ) : (
+        <P muted>
+          Izberite dogovor, ki ga že imata. Velja od izbranega ponedeljka naprej. Prejšnji urnik ostane v zgodovini, sprejete zamenjave pa veljajo naprej.
+        </P>
+      )}
       <H2>Kako sta se dogovorila</H2>
       {PATTERNS.map((p) => (
         <Card key={p.id} style={pattern === p.id ? { borderColor: colors.ink, borderWidth: 2 } : undefined}>
@@ -165,7 +219,7 @@ export default function Urnik() {
       )}
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Shrani urnik" onPress={save} loading={busy} />
+      <Button title={editing ? "Shrani spremembe" : "Shrani urnik"} onPress={save} loading={busy} />
     </Screen>
   );
 }
