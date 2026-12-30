@@ -163,7 +163,7 @@ export default function Koledar() {
             <Legend key={id} color={i === 0 ? colors.accentSoft : colors.other} border={i === 0 ? colors.accentSoftBorder : colors.otherBorder} label={`${initial(id)} = ${pri(memberName(id))}`} />
           ))
         )}
-        {futureStart && <Legend color={colors.surface} border={colors.border} label="še brez urnika" />}
+        {cells.some((d) => d && !parentOn(d, schedules, overrides)) && <Legend color={colors.surface} border={colors.border} label="brez urnika" />}
         {schedule?.visits?.length ? <Text style={{ fontSize: 12, color: colors.muted }}>+ = obisk</Text> : null}
       </Row>
 
