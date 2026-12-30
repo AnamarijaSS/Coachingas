@@ -5,7 +5,7 @@ import { Button, Card, Chip, ErrorText, Field, H2, P, Row, Screen } from '@/comp
 import { cap, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { PATTERNS, buildCycle, hasVisits, type PatternId } from '@/lib/custody';
-import { addDays, formatDay, formatUserDate, nextMonday, parseUserDate, weekdayIndex } from '@/lib/dates';
+import { addDays, formatDay, formatUserDate, parseUserDate, todayIso, weekdayIndex } from '@/lib/dates';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
@@ -26,7 +26,8 @@ function parseTime(v: string): string | null {
 export default function Urnik() {
   const { family, userId, otherParent, memberName, canWrite } = useApp();
   const [pattern, setPattern] = useState<PatternId>('week');
-  const [start, setStart] = useState(formatUserDate(nextMonday()));
+  // Privzeto ta teden (ponedeljek, ki je že bil), da urnik velja takoj in ne šele naslednji teden.
+  const [start, setStart] = useState(formatUserDate(addDays(todayIso(), -weekdayIndex(todayIso()))));
   const [firstIsMe, setFirstIsMe] = useState(true);
   const [visits, setVisits] = useState<VisitDraft[]>([
     { weekday: 2, start: '16.00', end: '19.00', every: 1, week: 0 },
@@ -107,7 +108,7 @@ export default function Urnik() {
           <P small muted>{p.description}</P>
         </Card>
       ))}
-      <Field label="Začetek (ponedeljek)" value={start} onChangeText={setStart} hint="Na primer 7. 12. 2026" />
+      <Field label="Začetek (ponedeljek)" value={start} onChangeText={setStart} hint="Ponedeljek, od katerega velja. Lahko je tudi ta, ki je že bil." />
 
       <H2>{withVisits || pattern === 'weekends' ? 'Pri kom otroci živijo' : 'Pri kom so otroci prvi teden'}</H2>
       <Row>

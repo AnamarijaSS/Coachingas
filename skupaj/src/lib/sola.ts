@@ -60,6 +60,7 @@ export function driverFor(
 ): { driver: string | null; agreed: boolean } {
   const d = drivers.find((x) => x.activity_id === a.id && x.day === day);
   if (d) return { driver: d.driver_id, agreed: true };
+  if (a.default_driver) return { driver: a.default_driver, agreed: true };
   return { driver: parentOn(day, schedules, overrides), agreed: false };
 }
 

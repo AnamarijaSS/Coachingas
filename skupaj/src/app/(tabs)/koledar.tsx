@@ -105,6 +105,8 @@ export default function Koledar() {
   const pending = swaps.filter((s) => s.status === 'pending');
   const recent = swaps.filter((s) => s.status !== 'pending').slice(0, 3);
   const selectedParent = parentOn(selected, schedules, overrides);
+  // Shranjen urnik, ki se začne pozneje: dnevi do takrat so brez barve.
+  const futureStart = schedules.map((s) => s.start_date).filter((d) => d > today).sort()[0] ?? null;
   const selectedVisits = visitsOn(selected, schedules, overrides);
   const selectedEvents = events.filter((e) => toIso(new Date(e.starts_at)) === selected);
   const initial = (id: string | null) => (id ? (id === userId && isParent ? 'V' : memberName(id).charAt(0).toUpperCase()) : '');
@@ -136,7 +138,13 @@ export default function Koledar() {
       <AccessBanner />
       <ErrorText>{error}</ErrorText>
 
-      {!schedule && (
+      {futureStart && !parentOn(today, schedules, overrides) && (
+        <Card>
+          <P small>Urnik bivanja velja od {formatDay(futureStart)}. Dnevi pred tem še niso razporejeni.</P>
+          {canWrite && <Button variant="link" title="Naj velja že ta teden" onPress={() => router.push('/urnik')} />}
+        </Card>
+      )}
+      {!schedule && !futureStart && (
         <Card>
           <H2>Kje bodo otroci, ko?</H2>
           <P muted small>Izberite dogovor, ki ga že imata, na primer teden pri vsakem ali vsak drugi vikend. Koledar se zapolni sam, oba pa dobita opomnik pred predajo.</P>
@@ -155,6 +163,7 @@ export default function Koledar() {
             <Legend key={id} color={i === 0 ? colors.accentSoft : colors.other} border={i === 0 ? colors.accentSoftBorder : colors.otherBorder} label={`${initial(id)} = ${pri(memberName(id))}`} />
           ))
         )}
+        {futureStart && <Legend color={colors.surface} border={colors.border} label="še brez urnika" />}
         {schedule?.visits?.length ? <Text style={{ fontSize: 12, color: colors.muted }}>+ = obisk</Text> : null}
       </Row>
 
@@ -185,11 +194,13 @@ export default function Koledar() {
                   justifyContent: 'center',
                   backgroundColor: who ? (mine ? colors.accentSoft : colors.other) : colors.surface,
                   borderWidth: day === selected || day === today ? 2 : isPendingDay ? 2 : 1,
-                  borderColor: day === selected ? colors.ink : day === today ? colors.accent : isPendingDay ? colors.accentDark : colors.border,
+                  // Obroba se ujema z legendo: iste barve kot kvadratek »pri vas« ali »pri drugem staršu«.
+                  borderColor:
+                    day === selected ? colors.ink : day === today ? colors.accent : isPendingDay ? colors.accentDark : who ? (mine ? colors.accentSoftBorder : colors.otherBorder) : colors.border,
                   borderStyle: isPendingDay && day !== selected ? 'dashed' : 'solid',
                 }}
               >
-                <Text style={{ fontSize: 14, fontWeight: '500', color: mine ? colors.ink : colors.otherInk }}>{Number(day.slice(8))}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '500', color: who && !mine ? colors.otherInk : colors.ink }}>{Number(day.slice(8))}</Text>
                 <Text style={{ fontSize: 10, fontWeight: '600', color: colors.muted }}>
                   {initial(who)}
                   {dayVisits.length ? ` +${initial(dayVisits[0].parent)}` : ''}

@@ -100,6 +100,8 @@ export default function Pregled() {
   );
 
   const who = schedule === undefined ? undefined : parentOn(today, schedules, overrides);
+  // Urnik, ki je shranjen, a se začne pozneje (na primer naslednji ponedeljek).
+  const futureStart = schedules.map((s) => s.start_date).filter((d) => d > today).sort()[0] ?? null;
 
   // Ta teden v šoli: vaja danes, testi v 7 dneh, dejavnosti danes in jutri, nastopi brez odgovora.
   const childName = (id: string | null) => children.find((c) => c.id === id)?.name ?? 'Otroci';
@@ -146,7 +148,7 @@ export default function Pregled() {
   if (myRole === 'parent') {
     if (!otherParent) firstSteps.push({ title: 'Povabite drugega starša', href: '/druzina' });
     if (children.length === 0) firstSteps.push({ title: 'Dodajte otroke', href: '/otroci' });
-    if (schedule === null) firstSteps.push({ title: 'Nastavite urnik bivanja', href: '/urnik' });
+    if (schedule === null && !futureStart) firstSteps.push({ title: 'Nastavite urnik bivanja', href: '/urnik' });
     if (PUSH_SUPPORTED && !hasPushToken) firstSteps.push({ title: 'Vklopite obvestila na telefonu', href: '/nastavitve' });
     if (!aiConsented) firstSteps.push({ title: 'Po želji vklopite AI pomoč', href: '/nastavitve' });
   }
@@ -202,12 +204,15 @@ export default function Pregled() {
           {who === undefined
             ? ' '
             : who === null
-              ? 'Urnik bivanja še ni nastavljen'
+              ? futureStart
+                ? `Urnik velja od ${formatDay(futureStart)}`
+                : 'Urnik bivanja še ni nastavljen'
               : atMine
                 ? 'Otroci so pri vas'
                 : `Otroci so ${pri(memberName(who))}`}
         </Text>
-        {who === null && myRole === 'parent' && canWrite && (
+        {who === null && futureStart && <P small muted>Shranjen urnik velja od {formatDay(futureStart)}. Do takrat dnevi niso razporejeni.</P>}
+        {who === null && !futureStart && myRole === 'parent' && canWrite && (
           <P small muted>Ko ga nastavite, oba vidita, kje so otroci, in dobita opomnik dan pred predajo.</P>
         )}
         {todayVisits.map((v, i) => (

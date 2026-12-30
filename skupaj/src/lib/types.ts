@@ -138,6 +138,8 @@ export type RecurringActivity = {
   start_date: string;
   end_date: string | null;
   cancelled_days?: string[];
+  /** Starš, ki pelje vedno; brez vrednosti pelje tisti, pri katerem je otrok. */
+  default_driver?: string | null;
 };
 
 export type ActivityDriver = { activity_id: string; family_id: string; day: string; driver_id: string | null };

@@ -17,7 +17,7 @@ function parseTime(input: string): string | null {
 }
 
 export default function Dejavnost() {
-  const { family, children, canWrite } = useApp();
+  const { family, children, canWrite, userId, otherParent, memberName } = useApp();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [title, setTitle] = useState('');
   const [childId, setChildId] = useState<string | null>(children.length === 1 ? children[0].id : null);
@@ -25,6 +25,7 @@ export default function Dejavnost() {
   const [from, setFrom] = useState('17.00');
   const [to, setTo] = useState('');
   const [location, setLocation] = useState('');
+  const [driver, setDriver] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -38,6 +39,7 @@ export default function Dejavnost() {
       setFrom(data.start_time.replace(':', '.'));
       setTo((data.end_time ?? '').replace(':', '.'));
       setLocation(data.location ?? '');
+      setDriver(data.default_driver ?? null);
     });
   }, [id]);
 
@@ -54,7 +56,7 @@ export default function Dejavnost() {
     if (end === null) return setError('Konec vpišite kot 18.30 ali pustite prazno.');
     if (end && end <= start) return setError('Konec mora biti po začetku.');
     setBusy(true);
-    const row = { child_id: childId, title: title.trim(), weekdays: days, start_time: start, end_time: end, location: location.trim() };
+    const row = { child_id: childId, title: title.trim(), weekdays: days, start_time: start, end_time: end, location: location.trim(), default_driver: driver };
     const { error: e } = id
       ? await supabase.from('recurring_activities').update(row).eq('id', id)
       : await supabase.from('recurring_activities').insert({ ...row, family_id: family.id });
@@ -69,7 +71,7 @@ export default function Dejavnost() {
     <Screen>
       <Stack.Screen options={{ title: id ? 'Uredi dejavnost' : 'Nova dejavnost' }} />
       {!id && <P muted small>
-        Za vse, kar se ponavlja vsak teden: šport, glasbena šola, krožek, inštrukcije. Vpišete enkrat, pokaže se vsak teden. Prevoz samodejno prevzame starš, pri katerem je otrok tisti dan. Za posamezen termin se lahko dogovorita drugače.
+        Za vse, kar se ponavlja vsak teden: šport, glasbena šola, krožek, inštrukcije. Vpišete enkrat, pokaže se vsak teden. Spodaj izberete, kdo pelje.
       </P>}
       <Field label="Kaj" value={title} onChangeText={setTitle} placeholder="npr. Nogomet, klavir, pevski zbor" />
       <P small>Otrok</P>
@@ -94,6 +96,15 @@ export default function Dejavnost() {
         </View>
       </Row>
       <Field label="Kraj (neobvezno)" value={location} onChangeText={setLocation} placeholder="npr. Športna dvorana Tabor" />
+      <P small>Kdo pelje</P>
+      <Row>
+        <Chip label="Kdor ima otroke ta dan" selected={driver === null} onPress={() => setDriver(null)} />
+        {userId && <Chip label="Vedno jaz" selected={driver === userId} onPress={() => setDriver(userId)} />}
+        {otherParent && <Chip label={`Vedno ${memberName(otherParent.user_id)}`} selected={driver === otherParent.user_id} onPress={() => setDriver(otherParent.user_id)} />}
+      </Row>
+      <P small muted>
+        {driver ? 'Za posamezen termin lahko vseeno prosite za zamenjavo v Šola in dejavnosti.' : 'Prevoz samodejno prevzame starš, pri katerem je otrok tisti dan.'}
+      </P>
       <ErrorText>{error}</ErrorText>
       <Button title={id ? 'Shrani spremembe' : 'Shrani dejavnost'} onPress={save} loading={busy} />
       {id ? <P small muted>Sprememba velja za vse prihodnje termine. Drugi starš dobi obvestilo.</P> : null}

@@ -492,3 +492,11 @@ set role authenticated;
 update public.recurring_activities set cancelled_days = '{}' where title = 'klavir';
 reset role;
 select pg_temp.ok((select cardinality(cancelled_days) = 1 from public.recurring_activities where title = 'klavir'), 'babica dejavnosti ne more spreminjati');
+
+-- Stalni voznik pri dejavnosti
+insert into public.recurring_activities (family_id, title, weekdays, start_time, start_date, created_by, default_driver)
+  values (:'fam', 'plavanje', array[2]::smallint[], '18:00', date '2030-01-01', pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'));
+select pg_temp.ok(public.activity_driver((select id from public.recurring_activities where title = 'plavanje'), date '2030-01-22') = pg_temp.uid('oce@test.si'), 'stalni voznik pelje, tudi ko je otrok pri mami');
+insert into public.activity_drivers (activity_id, family_id, day, driver_id, set_by)
+  values ((select id from public.recurring_activities where title = 'plavanje'), :'fam', date '2030-01-29', pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'));
+select pg_temp.ok(public.activity_driver((select id from public.recurring_activities where title = 'plavanje'), date '2030-01-29') = pg_temp.uid('mama@test.si'), 'dogovor za posamezen termin ima prednost pred stalnim voznikom');
