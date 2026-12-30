@@ -32,6 +32,7 @@ export default function Druzina() {
   const [role, setRole] = useState<Role>('parent');
   const [label, setLabel] = useState(defaultLabel('parent'));
   const [myLabel, setMyLabel] = useState(mine);
+  const [familyName, setFamilyName] = useState(family?.name ?? '');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [created, setCreated] = useState<Invitation | null>(null);
@@ -104,6 +105,17 @@ export default function Druzina() {
     refresh();
   }
 
+  async function saveFamilyName() {
+    if (!family) return;
+    const name = familyName.trim();
+    if (name.length < 1 || name.length > 80) return setError('Vpišite ime družine, na primer Novakovi.');
+    setError('');
+    const { error: e } = await supabase.from('families').update({ name }).eq('id', family.id);
+    if (e) return setError(errorText(e));
+    setInfo('Ime družine je shranjeno. Vidijo ga vsi v družini.');
+    refresh();
+  }
+
   const expired = (i: Invitation) => new Date(i.expires_at) < new Date();
 
   return (
@@ -114,6 +126,13 @@ export default function Druzina() {
           <KeyValue key={m.user_id} k={`${m.label || m.profile?.display_name || 'Član'}${m.user_id === userId ? ' (vi)' : ''}`} v={ROLE_LABEL[m.role]} />
         ))}
       </Card>
+      {canWrite && (
+        <Card>
+          <H2>Ime družine</H2>
+          <Field label="Tako jo vidijo vsi člani" value={familyName} onChangeText={setFamilyName} placeholder="npr. Novakovi" />
+          <Button variant="secondary" title="Shrani ime družine" onPress={saveFamilyName} />
+        </Card>
+      )}
       <Card>
         <H2>Vaše ime v družini</H2>
         <Field label="Tako vas vidijo drugi" value={myLabel} onChangeText={setMyLabel} placeholder="npr. Mama" />
