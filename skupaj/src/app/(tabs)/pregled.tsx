@@ -20,7 +20,7 @@ import type { AppNotification, EventRow, Expense, FamilyStats, Override, Schedul
 type Handover = { day: string; to: string } | null;
 
 export default function Pregled() {
-  const { family, userId, myRole, canWrite, memberName, members, children, otherParent, aiConsented, relation } = useApp();
+  const { family, userId, myRole, canWrite, memberName, roleName, members, children, otherParent, aiConsented, relation } = useApp();
   const [schedule, setSchedule] = useState<Schedule | null | undefined>(undefined);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [overrides, setOverrides] = useState<Map<string, Override>>(new Map());
@@ -117,7 +117,7 @@ export default function Pregled() {
   for (const d of [today, addDays(today, 1)]) {
     for (const a of activitiesOn(d, school.activities)) {
       const { driver } = driverFor(a, d, school.drivers, school.schedules, school.overrides);
-      schoolItems.push(`${a.title} ${dayWord(d)} ob ${hhmm(a.start_time)} · pelje ${driver ? memberName(driver) : 'še ni dogovorjeno'}`);
+      schoolItems.push(`${a.title} ${dayWord(d)} ob ${hhmm(a.start_time)} · pelje ${driver ? roleName(driver) : 'še ni dogovorjeno'}`);
     }
   }
   for (const e of school.performances) {

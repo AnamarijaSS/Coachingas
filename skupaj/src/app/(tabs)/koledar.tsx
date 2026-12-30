@@ -16,7 +16,7 @@ import { colors } from '@/lib/theme';
 import type { EventRow, Override, Schedule, SwapRequest } from '@/lib/types';
 
 export default function Koledar() {
-  const { family, userId, canWrite, memberName, children, aiAvailable, members, myRole } = useApp();
+  const { family, userId, canWrite, memberName, roleName, children, aiAvailable, members, myRole } = useApp();
   // Starš vidi »pri vas« in »pri drugem staršu«; drugi skrbniki in strokovnjaki vidijo oba starša po imenu.
   const parentIds = members.filter((m) => m.role === 'parent').map((m) => m.user_id);
   const isParent = myRole === 'parent';
@@ -239,7 +239,7 @@ export default function Koledar() {
           const { driver } = driverFor(a, selected, school.drivers, schedules, overrides);
           return (
             <P key={a.id} small>
-              {hhmm(a.start_time)} · {a.title} · pelje {driver ? memberName(driver) : 'še ni dogovorjeno'}
+              {hhmm(a.start_time)} · {a.title} · pelje {driver ? roleName(driver) : 'še ni dogovorjeno'}
             </P>
           );
         })}
@@ -298,7 +298,7 @@ export default function Koledar() {
             {formatDay(toIso(new Date(e.starts_at)))} ob {formatTime(e.starts_at)} · {eventTitle(e)}
           </P>
           <P muted small>
-            {[children.find((c) => c.id === e.child_id)?.name, e.location, e.responsible_id ? `pelje ${memberName(e.responsible_id)}` : '']
+            {[children.find((c) => c.id === e.child_id)?.name, e.location, e.responsible_id ? `pelje ${roleName(e.responsible_id)}` : '']
               .filter(Boolean)
               .join(' · ')}
           </P>

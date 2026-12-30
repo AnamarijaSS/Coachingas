@@ -42,6 +42,8 @@ type AppState = {
   needsPrivacy: boolean;
   refresh: () => Promise<void>;
   memberName: (userId: string | null | undefined) => string;
+  /** Vloga v družini (Mama, Oče, Varuška), tudi za vas same; za stavke kot »pelje Mama«. */
+  roleName: (userId: string | null | undefined) => string;
 };
 
 const Ctx = createContext<AppState | null>(null);
@@ -182,6 +184,11 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       memberName: (id) => {
         if (!id) return '';
         if (id === userId) return 'Jaz';
+        const m = members.find((x) => x.user_id === id);
+        return m?.label || m?.profile?.display_name || 'Član';
+      },
+      roleName: (id) => {
+        if (!id) return '';
         const m = members.find((x) => x.user_id === id);
         return m?.label || m?.profile?.display_name || 'Član';
       },
