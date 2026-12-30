@@ -17,7 +17,7 @@ import type { EventRow, Override, Schedule, SwapRequest } from '@/lib/types';
 
 export default function Koledar() {
   const { family, userId, canWrite, memberName, children, aiAvailable, members, myRole } = useApp();
-  // Starš vidi »pri vas« in »pri drugem staršu«; babica in strokovnjaki vidijo oba starša po imenu.
+  // Starš vidi »pri vas« in »pri drugem staršu«; drugi skrbniki in strokovnjaki vidijo oba starša po imenu.
   const parentIds = members.filter((m) => m.role === 'parent').map((m) => m.user_id);
   const isParent = myRole === 'parent';
   const primary = isParent ? userId : parentIds[0] ?? null;

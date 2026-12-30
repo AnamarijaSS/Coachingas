@@ -66,8 +66,14 @@ export function visitsOn(day: string, schedules: Schedules, overrides: Map<strin
   if (!schedule?.visits?.length || overrides.has(day)) return [];
   const wd = weekdayIndex(day) + 1;
   const home = parentOn(day, schedule, overrides);
-  return schedule.visits.filter((v) => v.weekday === wd && v.parent !== home).sort((x, y) => x.start.localeCompare(y.start));
+  const weekNo = (((Math.floor(daysBetween(schedule.start_date, day) / 7)) % 2) + 2) % 2;
+  return schedule.visits
+    .filter((v) => v.weekday === wd && v.parent !== home && (v.every !== 2 || (v.week ?? 0) === weekNo))
+    .sort((x, y) => x.start.localeCompare(y.start));
 }
+
+/** Kako pogosto je obisk: »vsak teden« ali »vsak drugi teden«. */
+export const visitFrequency = (v: Visit) => (v.every === 2 ? 'vsak drugi teden' : 'vsak teden');
 
 /** 16:00 → 16.00 */
 export const visitTime = (v: Visit) => `${v.start.replace(':', '.')}–${v.end.replace(':', '.')}`;

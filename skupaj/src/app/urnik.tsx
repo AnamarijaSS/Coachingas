@@ -5,13 +5,13 @@ import { Button, Card, Chip, ErrorText, Field, H2, P, Row, Screen } from '@/comp
 import { cap, pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { PATTERNS, buildCycle, hasVisits, type PatternId } from '@/lib/custody';
-import { formatUserDate, nextMonday, parseUserDate, weekdayIndex } from '@/lib/dates';
+import { addDays, formatDay, formatUserDate, nextMonday, parseUserDate, weekdayIndex } from '@/lib/dates';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
 const DAYS = ['pon', 'tor', 'sre', 'čet', 'pet', 'sob', 'ned'];
 const DAYS_IN = ['ponedeljek', 'torek', 'sredo', 'četrtek', 'petek', 'soboto', 'nedeljo'];
-type VisitDraft = { weekday: number; start: string; end: string };
+type VisitDraft = { weekday: number; start: string; end: string; every: 1 | 2; week: 0 | 1 };
 
 /** 16, 16.00, 16:00 → 16:00; null, če ura ni veljavna. */
 function parseTime(v: string): string | null {
@@ -29,13 +29,24 @@ export default function Urnik() {
   const [start, setStart] = useState(formatUserDate(nextMonday()));
   const [firstIsMe, setFirstIsMe] = useState(true);
   const [visits, setVisits] = useState<VisitDraft[]>([
-    { weekday: 2, start: '16.00', end: '19.00' },
-    { weekday: 4, start: '16.00', end: '19.00' },
+    { weekday: 2, start: '16.00', end: '19.00', every: 1, week: 0 },
+    { weekday: 4, start: '16.00', end: '19.00', every: 1, week: 0 },
   ]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const withVisits = hasVisits(pattern);
   const otherName = otherParent ? memberName(otherParent.user_id) : 'Drugi starš';
+
+  /** Oznaka tedna za obisk vsak drugi teden: s prvim datumom in, pri vikendih, s tem, čigav je vikend. */
+  function weekLabel(w: 0 | 1, weekday: number): string {
+    const iso = parseUserDate(start);
+    const first = iso ? formatDay(addDays(iso, w * 7 + weekday - 1)) : w === 0 ? 'prvi teden' : 'drugi teden';
+    if (pattern === 'visits-weekends') {
+      const weekend = firstIsMe ? `ko ima ${otherName} vikend` : 'z vašim vikendom';
+      return w === 0 ? `Teden, ${weekend}: prvič ${first}` : `Teden brez vikenda: prvič ${first}`;
+    }
+    return `Prvič ${first}`;
+  }
 
   function updateVisit(i: number, patch: Partial<VisitDraft>) {
     setVisits((list) => list.map((v, j) => (j === i ? { ...v, ...patch } : v)));
@@ -51,7 +62,7 @@ export default function Urnik() {
     const a = firstIsMe ? userId : otherParent.user_id;
     const b = firstIsMe ? otherParent.user_id : userId;
 
-    let saved: { weekday: number; start: string; end: string; parent: string }[] = [];
+    let saved: { weekday: number; start: string; end: string; parent: string; every?: 2; week?: 0 | 1 }[] = [];
     if (withVisits) {
       if (visits.length === 0) return setError('Dodajte vsaj en obisk ali izberite drug vzorec.');
       for (const v of visits) {
@@ -59,7 +70,7 @@ export default function Urnik() {
         const e = parseTime(v.end);
         if (!s || !e) return setError(`Preverite uro obiska v ${DAYS_IN[v.weekday - 1]}. Vpišite na primer 16.00.`);
         if (e <= s) return setError(`Obisk v ${DAYS_IN[v.weekday - 1]} naj se konča po začetku.`);
-        saved.push({ weekday: v.weekday, start: s, end: e, parent: b });
+        saved.push({ weekday: v.weekday, start: s, end: e, parent: b, ...(v.every === 2 ? { every: 2 as const, week: v.week } : {}) });
       }
     } else saved = [];
 
@@ -125,6 +136,20 @@ export default function Urnik() {
                   <Field label="Do" value={v.end} onChangeText={(t) => updateVisit(i, { end: t })} placeholder="19.00" />
                 </View>
               </View>
+              <Row>
+                <Chip label="Vsak teden" selected={v.every === 1} onPress={() => updateVisit(i, { every: 1 })} />
+                <Chip label="Vsak drugi teden" selected={v.every === 2} onPress={() => updateVisit(i, { every: 2 })} />
+              </Row>
+              {v.every === 2 && (
+                <>
+                  <P small muted>Kateri teden je prvi?</P>
+                  <Row>
+                    {([0, 1] as const).map((w) => (
+                      <Chip key={w} label={weekLabel(w, v.weekday)} selected={v.week === w} onPress={() => updateVisit(i, { week: w })} />
+                    ))}
+                  </Row>
+                </>
+              )}
               <Button variant="link" title="Odstrani ta obisk" onPress={() => setVisits((l) => l.filter((_, j) => j !== i))} />
             </Card>
           ))}
@@ -132,7 +157,7 @@ export default function Urnik() {
             <Button
               variant="secondary"
               title="Dodaj obisk"
-              onPress={() => setVisits((l) => [...l, { weekday: 3, start: l[l.length - 1]?.start ?? '16.00', end: l[l.length - 1]?.end ?? '19.00' }])}
+              onPress={() => setVisits((l) => [...l, { weekday: 3, start: l[l.length - 1]?.start ?? '16.00', end: l[l.length - 1]?.end ?? '19.00', every: 1, week: 0 }])}
             />
           )}
         </>

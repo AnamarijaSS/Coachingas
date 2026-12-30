@@ -74,7 +74,7 @@ export const PRIVACY_SECTIONS: { title: string; items: string[] }[] = [
     "title": "Kdo vidi vaše podatke v aplikaciji",
     "items": [
       "Drugi starš vidi vse skupne podatke družine: koledar, sporočila, stroške in kartoteko otrok.",
-      "Skrbnik, na primer babica ali varuška, vidi samo koledar in kartoteko otrok. Sporočil in stroškov ne vidi.",
+      "Drug skrbnik, na primer varuška ali sorodnik, vidi samo koledar in kartoteko otrok. Sporočil in stroškov ne vidi.",
       "Strokovnjak, na primer coach ali mediator, ki ga povabi starš, lahko vse samo bere.",
       "Naši sodelavci do vsebine dostopajo samo, kadar je to nujno za podporo, ki jo zahtevate, ali za varnost storitve."
     ]

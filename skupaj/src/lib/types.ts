@@ -82,7 +82,16 @@ export type Schedule = {
 };
 
 /** Reden obisk pri staršu, pri katerem otroci ne živijo. weekday: 1 = ponedeljek … 7 = nedelja. */
-export type Visit = { weekday: number; start: string; end: string; parent: string };
+export type Visit = {
+  weekday: number;
+  start: string;
+  end: string;
+  parent: string;
+  /** 2 = vsak drugi teden; brez vrednosti = vsak teden. */
+  every?: 1 | 2;
+  /** Pri every = 2: 0 = prvi teden urnika (in vsak drugi za njim), 1 = drugi teden. */
+  week?: 0 | 1;
+};
 
 export type Override = { id: string; family_id: string; day: string; parent_id: string };
 

@@ -59,7 +59,7 @@ Upravljavec podatkov v aplikaciji Nestalong je Anamarija Škof s.p., Jurovski Do
 ## 7. Kdo vidi vaše podatke v aplikaciji
 
 - Drugi starš vidi vse skupne podatke družine: koledar, sporočila, stroške in kartoteko otrok.
-- Skrbnik, na primer babica ali varuška, vidi samo koledar in kartoteko otrok. Sporočil in stroškov ne vidi.
+- Drug skrbnik, na primer varuška ali sorodnik, vidi samo koledar in kartoteko otrok. Sporočil in stroškov ne vidi.
 - Strokovnjak, na primer coach ali mediator, ki ga povabi starš, lahko vse samo bere.
 - Naši sodelavci do vsebine dostopajo samo, kadar je to nujno za podporo, ki jo zahtevate, ali za varnost storitve.
 

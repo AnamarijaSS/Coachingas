@@ -161,7 +161,7 @@ export default function Prijava() {
             <P small>
               Če se ne odločite, vam ne zaračunamo ničesar in aplikacija ne izgine. Vse zapise še naprej vidite in izvozite, novih pa ne morete dodajati. Pred koncem preizkusa vas opomnimo.
             </P>
-            <P small muted>Babice, varuške in strokovnjaki, ki jih povabi starš, Nestalong uporabljajo brezplačno.</P>
+            <P small muted>Drugi skrbniki, varuške in strokovnjaki, ki jih povabi starš, Nestalong uporabljajo brezplačno.</P>
           </Notice>
         )}
         <ErrorText>{error}</ErrorText>

@@ -78,7 +78,7 @@ export default function Zamenjava() {
         </Row>
         {returnDays.length > 0 && <P small muted>Te dni bodo otroci pri drugem staršu: {returnDays.map(formatDay).join(', ')}</P>}
       </Card>
-      <Field label="Pojasnilo" value={note} onChangeText={setNote} multiline placeholder="npr. obisk babice" />
+      <Field label="Pojasnilo" value={note} onChangeText={setNote} multiline placeholder="npr. družinsko praznovanje" />
       <ErrorText>{error}</ErrorText>
       <Button title="Pošlji prošnjo" onPress={send} loading={busy} />
     </Screen>

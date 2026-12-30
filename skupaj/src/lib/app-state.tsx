@@ -126,7 +126,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         supabase.from('children').select('*').eq('family_id', fam.id).order('birth_date', { ascending: true }),
         supabase.rpc('topic_required', { p_family: fam.id }),
       ]);
-      // Skrbnik (babica) sporočil ne vidi, zato zanj AI podatkov ne beremo.
+      // Drug skrbnik (varuška) sporočil ne vidi, zato zanj AI podatkov ne beremo.
       const myMember = ((mRes.data ?? []) as Member[]).find((m) => m.user_id === userId);
       const aiRes = myMember?.role === 'caregiver' ? { data: [] } : await supabase.rpc('ai_members', { p_family: fam.id });
       setTopicRequired(lcRes.data === true);

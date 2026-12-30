@@ -8,7 +8,7 @@ Funkcije:
 - **Sporočila z zapisom**: sporočil ni mogoče urediti ali izbrisati, tudi administrator jih ne more neopazno spremeniti (veriga kontrolnih vsot SHA-256), čas branja, opozorilo na ton, izvoz v PDF.
 - **Stroški**: vnos s fotografijo računa, delitev po odstotkih, potrjevanje drugega starša, stanje in poravnave.
 - **Kartoteka otrok**: zdravje, zdravila, šola ali vrtec, velikosti, seznam za menjavo, dnevnik sprememb.
-- **Vloge**: starš (piše, plača), skrbnik (babica, varuška: vidi koledar in otroke), strokovnjak (coach, mediator: vse samo bere).
+- **Vloge**: starš (piše, plača), drug skrbnik (varuška, sorodnik: vidi koledar in otroke), strokovnjak (coach, mediator: vse samo bere).
 - **Danes**: kdo ima otroke danes, naslednja predaja, kaj čaka na vas, obvestila, prvi koraki za nove družine in pregled skupnega zapisa.
 - **AI pomoč** (vključena v naročnino, neobvezna, samo s soglasjem): mirnejša različica osnutka po metodi BIFF, bistvo prejetega sporočila (izvirnik ostane viden), branje računa s fotografije, obvestilo vrtca ali šole v koledar. AI samo predlaga; pošlje, shrani ali doda vedno starš.
 - **Obvestila**: nova sporočila, prošnje, stroški, predaja jutri, odprte zadeve po 3 oz. 7 dneh, konec preizkusa, podaljšanje naročnine 7 dni prej. Tihi čas, sporočila enkrat na dan, besedila brez vsebine sporočil.

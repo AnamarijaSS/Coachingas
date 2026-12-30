@@ -8,8 +8,8 @@ import type { Role } from '@/lib/types';
 
 type Invitation = { id: string; code: string; role: Role; label: string; accepted_at: string | null; expires_at: string };
 
-const ROLE_LABEL: Record<Role, string> = { parent: 'Starš', caregiver: 'Skrbnik (babica, varuška)', observer: 'Strokovnjak (samo branje)' };
-const ROLE_CHIP: Record<Role, string> = { parent: 'Drugi starš', caregiver: 'Babica, varuška', observer: 'Strokovnjak' };
+const ROLE_LABEL: Record<Role, string> = { parent: 'Starš', caregiver: 'Drug skrbnik (varuška, sorodnik)', observer: 'Strokovnjak (samo branje)' };
+const ROLE_CHIP: Record<Role, string> = { parent: 'Drugi starš', caregiver: 'Drug skrbnik ali varuška', observer: 'Strokovnjak' };
 const ROLE_INFO: Record<Role, string> = {
   parent: 'Drugi starš ima enake pravice kot vi. Naročnino plača sam, lahko pa jo plačate vi za oba.',
   caregiver: 'Vidi urnik in pomembne podatke o otrocih, na primer alergije in kontakte. Sporočil in stroškov ne vidi. Zanj je brezplačno.',
@@ -26,7 +26,7 @@ export default function Druzina() {
     return r !== 'parent' && name && mine.trim() && name !== mine.trim() ? `${name} (${mine.trim().toLowerCase()})` : name;
   };
   const otherParentLabel = mine.trim().toLowerCase() === 'oče' ? 'Mama' : 'Oče';
-  const defaultLabel = (r: Role) => (r === 'parent' ? otherParentLabel : r === 'caregiver' ? 'Babica' : 'Mediator');
+  const defaultLabel = (r: Role) => (r === 'parent' ? otherParentLabel : r === 'caregiver' ? 'Varuška' : 'Mediator');
 
   const [invites, setInvites] = useState<Invitation[]>([]);
   const [role, setRole] = useState<Role>('parent');
@@ -130,7 +130,7 @@ export default function Druzina() {
             ))}
           </Row>
           <P small muted>{ROLE_INFO[role]}</P>
-          <Field label="Kako ga bodo videli drugi" value={label} onChangeText={setLabel} placeholder="npr. Oče, Babica, Mediatorka" />
+          <Field label="Kako ga bodo videli drugi" value={label} onChangeText={setLabel} placeholder="npr. Oče, Varuška, Mediatorka" />
           <Button title="Pripravi povabilo" onPress={invite} />
         </Card>
       )}

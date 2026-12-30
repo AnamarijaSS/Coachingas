@@ -27,7 +27,7 @@ export default function Vec() {
         <H2>Nastavitve</H2>
         <LinkRow title="Otroci" detail="Kartoteka: zdravje, zdravila, velikosti, kaj spakirati" href="/otroci" />
         <LinkRow title="Šola in dejavnosti" detail="Ocenjevanja s pripravo, nastopi, tedenske dejavnosti, prevoz in drugo" href="/sola" />
-        <LinkRow title="Družina in povabila" detail="Člani, povabilo drugega starša, babice ali strokovnjaka" href="/druzina" />
+        <LinkRow title="Družina in povabila" detail="Člani, povabilo drugega starša, skrbnika, varuške ali strokovnjaka" href="/druzina" />
         <LinkRow title="Obvestila in AI pomoč" detail="Tihi čas, sporočila enkrat na dan, AI pomoč" href="/nastavitve" />
         <LinkRow title="Politika zasebnosti" detail="Kateri podatki, kje se hranijo, vaše pravice" href="/zasebnost" />
         {myRole === 'parent' && <LinkRow title="Naročnina" detail={subscriptionText(subscription)} href="/narocnina" />}
