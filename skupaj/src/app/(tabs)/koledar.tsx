@@ -239,7 +239,7 @@ export default function Koledar() {
           const { driver } = driverFor(a, selected, school.drivers, schedules, overrides);
           return (
             <P key={a.id} small>
-              {hhmm(a.start_time)} · {a.title} · pelje {driver === userId ? 'vi' : driver ? memberName(driver) : 'še ni dogovorjeno'}
+              {hhmm(a.start_time)} · {a.title} · pelje {driver ? memberName(driver) : 'še ni dogovorjeno'}
             </P>
           );
         })}

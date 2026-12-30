@@ -117,7 +117,7 @@ export default function Pregled() {
   for (const d of [today, addDays(today, 1)]) {
     for (const a of activitiesOn(d, school.activities)) {
       const { driver } = driverFor(a, d, school.drivers, school.schedules, school.overrides);
-      schoolItems.push(`${a.title} ${dayWord(d)} ob ${hhmm(a.start_time)} · pelje ${driver === userId ? 'vi' : driver ? memberName(driver) : 'še ni dogovorjeno'}`);
+      schoolItems.push(`${a.title} ${dayWord(d)} ob ${hhmm(a.start_time)} · pelje ${driver ? memberName(driver) : 'še ni dogovorjeno'}`);
     }
   }
   for (const e of school.performances) {

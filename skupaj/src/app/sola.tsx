@@ -27,7 +27,7 @@ export default function Sola() {
 
   const today = todayIso();
   const childName = (id: string | null) => children.find((c) => c.id === id)?.name ?? 'Otroci';
-  const who = (id: string | null) => (id ? (id === userId ? 'vi' : memberName(id)) : 'oba');
+  const who = (id: string | null) => (id ? memberName(id) : 'oba');
   const atWhom = (id: string) => (id === userId ? 'pri vas' : pri(memberName(id)));
 
   const upcomingTests = school.tests.filter((e) => toIso(new Date(e.starts_at)) >= today);
