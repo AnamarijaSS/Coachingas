@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Platform, Switch, Text, View } from 'react-native';
 import { Button, Card, Chip, ErrorText, H2, Notice, P, Row, Screen } from '@/components/ui';
 import { RelationOptions } from '@/components/RelationCard';
 import { useApp } from '@/lib/app-state';
-import { PUSH_SUPPORTED, registerPush } from '@/lib/push';
+import { IOS_NEEDS_HOME_SCREEN, PUSH_DEVICE_WORD, PUSH_SUPPORTED, pushEnabledHere, registerPush, unregisterPush } from '@/lib/push';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { NotificationPrefs } from '@/lib/types';
@@ -80,10 +80,28 @@ export default function Nastavitve() {
     await refresh();
   }
 
+  const [pushOn, setPushOn] = useState(false);
+  useEffect(() => {
+    pushEnabledHere().then(setPushOn);
+  }, []);
+
   async function enablePush() {
     setPushInfo('');
-    const err = await registerPush();
-    setPushInfo(err ?? 'Obvestila so vklopljena na tem telefonu.');
+    let err: string | null;
+    try {
+      err = await registerPush();
+    } catch (e) {
+      console.error(e);
+      err = 'Obvestil zdaj ni bilo mogoče vklopiti. Preverite povezavo in poskusite znova čez nekaj minut.';
+    }
+    if (!err) setPushOn(Platform.OS === 'web' ? await pushEnabledHere() : true);
+    setPushInfo(err ?? `Obvestila so vklopljena ${PUSH_DEVICE_WORD}.`);
+  }
+
+  async function disablePush() {
+    await unregisterPush();
+    setPushOn(false);
+    setPushInfo(`Obvestila ${PUSH_DEVICE_WORD} so izklopljena. Še vedno jih vidite na zaslonu Danes.`);
   }
 
   function toggleLowContact(v: boolean) {
@@ -138,10 +156,21 @@ export default function Nastavitve() {
 
       <Card>
         <H2>Obvestila na telefon</H2>
-        {PUSH_SUPPORTED ? (
-          <Button variant="secondary" title="Vklopi obvestila na tem telefonu" onPress={enablePush} />
+        {IOS_NEEDS_HOME_SCREEN ? (
+          <P small muted>
+            Na iPhonu obvestila delujejo, ko Nestalong dodate na začetni zaslon: v Safariju tapnite Deli in nato Dodaj na začetni zaslon. Aplikacijo odprite od tam in tukaj vklopite obvestila.
+          </P>
+        ) : PUSH_SUPPORTED ? (
+          pushOn ? (
+            <>
+              <P small>Obvestila so vklopljena {PUSH_DEVICE_WORD}.</P>
+              <Button variant="link" title={`Izklopi obvestila ${PUSH_DEVICE_WORD}`} onPress={disablePush} />
+            </>
+          ) : (
+            <Button variant="secondary" title={`Vklopi obvestila ${PUSH_DEVICE_WORD}`} onPress={enablePush} />
+          )
         ) : (
-          <P small muted>V spletni različici so obvestila na zaslonu Danes. Na telefon pridejo, ko namestite mobilno aplikacijo.</P>
+          <P small muted>Ta brskalnik ne podpira obvestil. Obvestila vidite na zaslonu Danes in po e-pošti.</P>
         )}
         {pushInfo ? <P small>{pushInfo}</P> : null}
         <P small muted>Obvestila nikoli ne vsebujejo besedila sporočila, zato jih nihče ne prebere z zaklenjenega zaslona.</P>

@@ -11,7 +11,7 @@ const CATS: { id: EventRow['category']; label: string }[] = [
   { id: 'health', label: 'Zdravje' },
   { id: 'test', label: 'Ocenjevanje' },
   { id: 'performance', label: 'Nastop, tekma' },
-  { id: 'activity', label: 'Krožek' },
+  { id: 'activity', label: 'Dejavnost' },
   { id: 'school', label: 'Drugo za šolo, vrtec' },
   { id: 'other', label: 'Drugo' },
 ];

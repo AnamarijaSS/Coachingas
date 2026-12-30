@@ -16,7 +16,7 @@ function parseTime(input: string): string | null {
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
-export default function Trening() {
+export default function Dejavnost() {
   const { family, children, canWrite } = useApp();
   const [title, setTitle] = useState('');
   const [childId, setChildId] = useState<string | null>(children.length === 1 ? children[0].id : null);
@@ -54,14 +54,14 @@ export default function Trening() {
     router.back();
   }
 
-  if (!canWrite) return <Screen><P>Trening lahko doda starš z aktivno naročnino.</P></Screen>;
+  if (!canWrite) return <Screen><P>Dejavnost lahko doda starš z aktivno naročnino.</P></Screen>;
 
   return (
     <Screen>
       <P muted small>
-        Vpišete enkrat, pokaže se vsak teden. Prevoz samodejno prevzame starš, pri katerem je otrok tisti dan. Za posamezen termin se lahko dogovorita drugače.
+        Za vse, kar se ponavlja vsak teden: šport, glasbena šola, krožek, inštrukcije. Vpišete enkrat, pokaže se vsak teden. Prevoz samodejno prevzame starš, pri katerem je otrok tisti dan. Za posamezen termin se lahko dogovorita drugače.
       </P>
-      <Field label="Kaj" value={title} onChangeText={setTitle} placeholder="npr. Nogomet, glasbena šola" />
+      <Field label="Kaj" value={title} onChangeText={setTitle} placeholder="npr. Nogomet, klavir, pevski zbor" />
       <P small>Otrok</P>
       <Row>
         <Chip label="Vsi" selected={childId === null} onPress={() => setChildId(null)} />
@@ -85,7 +85,7 @@ export default function Trening() {
       </Row>
       <Field label="Kraj (neobvezno)" value={location} onChangeText={setLocation} placeholder="npr. Športna dvorana Tabor" />
       <ErrorText>{error}</ErrorText>
-      <Button title="Shrani trening" onPress={save} loading={busy} />
+      <Button title="Shrani dejavnost" onPress={save} loading={busy} />
     </Screen>
   );
 }

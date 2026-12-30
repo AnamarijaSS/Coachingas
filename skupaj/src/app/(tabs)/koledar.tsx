@@ -267,7 +267,7 @@ export default function Koledar() {
 
       <H2>Naslednjih 14 dni</H2>
       {aiAvailable && <Button variant="link" title="Prepiši obvestilo vrtca ali šole v koledar" onPress={() => router.push('/obvestilo')} />}
-      {upcoming.length === 0 && <P muted small>V naslednjih 14 dneh ni dogodkov. Dodajte zdravnika, krožek ali roditeljski sestanek, da ju vidita oba.</P>}
+      {upcoming.length === 0 && <P muted small>V naslednjih 14 dneh ni dogodkov. Dodajte zdravnika, dejavnost ali roditeljski sestanek, da ju vidita oba.</P>}
       {upcoming.map((e) => (
         <Card key={e.id}>
           <P>

@@ -61,7 +61,7 @@ export const CATEGORIES: { id: Expense['category']; label: string }[] = [
   { id: 'health', label: 'Zdravje' },
   { id: 'school', label: 'Šola in vrtec' },
   { id: 'clothes', label: 'Oblačila' },
-  { id: 'activities', label: 'Krožki' },
+  { id: 'activities', label: 'Dejavnosti' },
   { id: 'food', label: 'Prehrana' },
   { id: 'other', label: 'Drugo' },
 ];

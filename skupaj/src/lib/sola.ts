@@ -1,4 +1,4 @@
-// Šolske obveznosti: ocenjevanja s pripravo, nastopi, tedenski treningi s prevozom.
+// Šolske obveznosti: ocenjevanja s pripravo, nastopi, tedenske dejavnosti s prevozom.
 import { useCallback, useState } from 'react';
 import { parentOn, type Schedules } from './custody';
 import { addDays, toIso, todayIso, weekdayIndex } from './dates';
@@ -38,7 +38,7 @@ export function prepParents(e: EventRow, schedules: Schedules, overrides: Map<st
   return out;
 }
 
-/** Treningi na izbrani dan. */
+/** Tedenske dejavnosti na izbrani dan. */
 export function activitiesOn(day: string, activities: RecurringActivity[]): RecurringActivity[] {
   const wd = weekdayIndex(day) + 1;
   return activities

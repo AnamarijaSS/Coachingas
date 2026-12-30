@@ -68,7 +68,7 @@ function Navigator() {
         <Stack.Screen name="zamenjava" options={{ ...header, title: 'Prošnja za zamenjavo' }} />
         <Stack.Screen name="dogodek" options={{ ...header, title: 'Nov dogodek' }} />
         <Stack.Screen name="sola" options={{ ...header, title: 'Šola in dejavnosti' }} />
-        <Stack.Screen name="trening" options={{ ...header, title: 'Nov trening' }} />
+        <Stack.Screen name="dejavnost" options={{ ...header, title: 'Nova dejavnost' }} />
         <Stack.Screen name="dogovor" options={{ ...header, title: 'Dogovor o razdelitvi' }} />
         <Stack.Screen name="strosek" options={{ ...header, title: 'Nov strošek' }} />
         <Stack.Screen name="druzina" options={{ ...header, title: 'Družina in povabila' }} />

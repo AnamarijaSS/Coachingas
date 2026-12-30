@@ -101,7 +101,7 @@ export default function Pregled() {
 
   const who = schedule === undefined ? undefined : parentOn(today, schedules, overrides);
 
-  // Ta teden v šoli: vaja danes, testi v 7 dneh, treningi danes in jutri, nastopi brez odgovora.
+  // Ta teden v šoli: vaja danes, testi v 7 dneh, dejavnosti danes in jutri, nastopi brez odgovora.
   const childName = (id: string | null) => children.find((c) => c.id === id)?.name ?? 'Otroci';
   const dayWord = (d: string) => (d === today ? 'danes' : d === addDays(today, 1) ? 'jutri' : formatDay(d));
   const schoolItems: string[] = [];
@@ -147,7 +147,7 @@ export default function Pregled() {
     if (!otherParent) firstSteps.push({ title: 'Povabite drugega starša', href: '/druzina' });
     if (children.length === 0) firstSteps.push({ title: 'Dodajte otroke', href: '/otroci' });
     if (schedule === null) firstSteps.push({ title: 'Nastavite urnik bivanja', href: '/urnik' });
-    if (PUSH_SUPPORTED && !hasPushToken) firstSteps.push({ title: 'Vklopite obvestila na tem telefonu', href: '/nastavitve' });
+    if (PUSH_SUPPORTED && !hasPushToken) firstSteps.push({ title: 'Vklopite obvestila na telefonu', href: '/nastavitve' });
     if (!aiConsented) firstSteps.push({ title: 'Po želji vklopite AI pomoč', href: '/nastavitve' });
   }
 
@@ -180,7 +180,7 @@ export default function Pregled() {
                 { label: 'Dogodek', Icon: CalendarIcon, href: '/dogodek' },
                 { label: 'Zamenjava dni', Icon: SwapIcon, href: '/zamenjava' },
                 { label: 'Ocenjevanje', Icon: BookIcon, href: { pathname: '/dogodek', params: { kind: 'test' } } },
-                { label: 'Trening', Icon: BallIcon, href: '/trening' },
+                { label: 'Dejavnost', Icon: BallIcon, href: '/dejavnost' },
                 { label: 'Obvestilo vrtca', Icon: NoteIcon, href: '/obvestilo' },
                 ...(children[0] ? [{ label: 'Kaj spakirati', Icon: BagIcon, href: { pathname: '/otrok/[id]', params: { id: children[0].id } } }] : []),
               ]

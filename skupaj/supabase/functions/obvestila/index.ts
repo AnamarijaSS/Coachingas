@@ -1,6 +1,7 @@
 // Načrtovano opravilo (vsakih nekaj minut): ustvari opomnike, pošlje obvestila na telefone in po e-pošti.
 // Upošteva nastavitve starša: tihi čas, sporočila takoj, enkrat na dan ali nikoli.
 // Besedila so nevtralna in nikoli ne vsebujejo vsebine sporočila drugega starša.
+import webpush from "npm:web-push@3.6.7";
 import { adminClient, json } from "../_shared/common.ts";
 
 type Notification = { id: string; user_id: string; kind: string; title: string; body: string; link: string };
@@ -147,6 +148,28 @@ export function inQuietHours(hour: number, p: Pick<Prefs, "quiet_hours" | "quiet
 }
 
 type Push = { to: string; title: string; body: string; data: { link: string }; sound: "default" };
+type WebPush = { token: string; title: string; body: string; link: string };
+
+/** Obvestila v brskalniku (Web Push). Vrne naročnine, ki ne veljajo več. */
+async function sendWebPush(messages: WebPush[]): Promise<string[]> {
+  const pub = Deno.env.get("VAPID_PUBLIC_KEY");
+  const priv = Deno.env.get("VAPID_PRIVATE_KEY");
+  if (!pub || !priv || messages.length === 0) return [];
+  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "mailto:info@anamarijaskof.com", pub, priv);
+  const invalid = new Set<string>();
+  await Promise.all(
+    messages.map(async (m) => {
+      try {
+        await webpush.sendNotification(JSON.parse(m.token), JSON.stringify({ title: m.title, body: m.body, link: m.link }), { TTL: 12 * 3600 });
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) invalid.add(m.token);
+        else console.error("web push", code ?? e);
+      }
+    }),
+  );
+  return [...invalid];
+}
 
 async function sendToExpo(messages: Push[]): Promise<string[]> {
   // Vrne žetone, ki niso več veljavni (aplikacija odstranjena).
@@ -222,17 +245,20 @@ if (import.meta.main) Deno.serve(async (req) => {
   const users = [...new Set(list.map((n) => n.user_id))];
   const [{ data: prefRows }, { data: tokenRows }] = await Promise.all([
     admin.from("notification_prefs").select("*").in("user_id", users),
-    admin.from("push_tokens").select("token, user_id").in("user_id", users),
+    admin.from("push_tokens").select("token, user_id, platform").in("user_id", users),
   ]);
   const hour = localHour();
   const done: string[] = [];
   const pushes: Push[] = [];
+  const webPushes: WebPush[] = [];
 
   for (const uid of users) {
     const p = { ...DEFAULT_PREFS, ...((prefRows ?? []).find((r: Prefs) => r.user_id === uid) ?? {}) };
     if (inQuietHours(hour, p)) continue; // počaka do konca tihega časa
     const mine = list.filter((n) => n.user_id === uid);
-    const tokens = (tokenRows ?? []).filter((t: { user_id: string }) => t.user_id === uid).map((t: { token: string }) => t.token);
+    const own = (tokenRows ?? []).filter((t: { user_id: string }) => t.user_id === uid) as { token: string; platform: string }[];
+    const tokens = own.filter((t) => t.platform !== "web").map((t) => t.token);
+    const webTokens = own.filter((t) => t.platform === "web").map((t) => t.token);
     const messages = mine.filter((n) => n.kind === "message");
     const other = mine.filter((n) => n.kind !== "message");
     const out: { title: string; body: string; link: string }[] = other.map((n) => ({ title: n.title, body: n.body, link: n.link }));
@@ -252,6 +278,7 @@ if (import.meta.main) Deno.serve(async (req) => {
     }
     done.push(...other.map((n) => n.id));
     for (const t of tokens) for (const o of out) pushes.push({ to: t, title: o.title, body: o.body, data: { link: o.link }, sound: "default" });
+    for (const t of webTokens) for (const o of out) webPushes.push({ token: t, title: o.title, body: o.body, link: o.link });
   }
 
   let invalid: string[] = [];
@@ -263,9 +290,14 @@ if (import.meta.main) Deno.serve(async (req) => {
       return json({ error: "Pošiljanje ni uspelo; poskusimo ob naslednjem zagonu." }, 502);
     }
   }
+  try {
+    invalid.push(...(await sendWebPush(webPushes)));
+  } catch (e) {
+    console.error(e);
+  }
   if (invalid.length) await admin.from("push_tokens").delete().in("token", invalid);
   for (let i = 0; i < done.length; i += 200) {
     await admin.from("notifications").update({ push_sent_at: new Date().toISOString() }).in("id", done.slice(i, i + 200));
   }
-  return json({ created, sent: pushes.length, handled: done.length, ...mail });
+  return json({ created, sent: pushes.length, web: webPushes.length, handled: done.length, ...mail });
 });

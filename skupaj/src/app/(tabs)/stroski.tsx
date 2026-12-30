@@ -190,7 +190,7 @@ export default function Stroski() {
       {expenses.length === 0 && (
         <Card>
           <P>Še ni stroškov.</P>
-          <P small muted>Ko kdo plača vrtec, krožek ali zdravila, ga vnese tukaj. Drugi starš ga potrdi, stanje se izračuna samo.</P>
+          <P small muted>Ko kdo plača vrtec, dejavnost ali zdravila, ga vnese tukaj. Drugi starš ga potrdi, stanje se izračuna samo.</P>
         </Card>
       )}
       {expenses.map((e) => {

@@ -75,7 +75,7 @@ export const MISLI_ODNOS: Record<'sodelujeva' | 'tezko' | 'razhod', string[]> = 
     'Dobro sodelovanje ni samoumevno. Je nekaj, kar gradita oba.',
     'Kratek »hvala« drugemu staršu odpre vrata za lažje pogovore.',
     'Otroci, ki vidijo starša, da se dogovarjata, se naučijo, kako se dogovarja.',
-    'Včasih je najlepše, da se dogovorita kar o majhni stvari, na primer o sladoledu po treningu.',
+    'Včasih je najlepše, da se dogovorita kar o majhni stvari, na primer o sladoledu po dejavnosti.',
     'Ko si zaupata pri drobnih stvareh, so velike lažje.',
     'Danes delite z drugim staršem eno lepo stvar, ki jo je otrok rekel.',
   ],

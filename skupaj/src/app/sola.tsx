@@ -82,7 +82,7 @@ export default function Sola() {
     <Screen>
       <Eyebrow>Šola in dejavnosti</Eyebrow>
       <H1>Kaj prihaja</H1>
-      <P muted small>Ocenjevanja, nastopi, treningi in vse drugo za šolo na enem mestu. Oba vidita, kdo pomaga pri učenju in kdo pelje.</P>
+      <P muted small>Ocenjevanja, nastopi, tedenske dejavnosti in vse drugo za šolo na enem mestu. Oba vidita, kdo pomaga pri učenju in kdo pelje.</P>
       <AccessBanner />
       <ErrorText>{error}</ErrorText>
 
@@ -90,7 +90,7 @@ export default function Sola() {
         <Row>
           <Button flex title="Ocenjevanje" onPress={() => router.push({ pathname: '/dogodek', params: { kind: 'test' } })} />
           <Button flex variant="secondary" title="Nastop" onPress={() => router.push({ pathname: '/dogodek', params: { kind: 'performance' } })} />
-          <Button flex variant="secondary" title="Trening" onPress={() => router.push('/trening')} />
+          <Button flex variant="secondary" title="Dejavnost" onPress={() => router.push('/dejavnost')} />
         </Row>
       )}
       {canWrite && (
@@ -168,8 +168,8 @@ export default function Sola() {
         </Card>
       ))}
 
-      <H2>Treningi v naslednjih 7 dneh</H2>
-      {week.length === 0 && <P muted small>Ni treningov. Vpišite jih enkrat in pokazali se bodo vsak teden.</P>}
+      <H2>Dejavnosti v naslednjih 7 dneh</H2>
+      {week.length === 0 && <P muted small>Ni dejavnosti. Vpišite jih enkrat in pokazale se bodo vsak teden.</P>}
       {week.map(({ day, a }) => {
         const { driver, agreed } = driverFor(a, day, school.drivers, school.schedules, school.overrides);
         const mine = driver === userId;
@@ -225,7 +225,7 @@ export default function Sola() {
         );
       })}
 
-      {activeActivities.length > 0 && <H2>Vsi treningi</H2>}
+      {activeActivities.length > 0 && <H2>Vse tedenske dejavnosti</H2>}
       {activeActivities.map((a) => (
         <Row key={a.id} style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <View style={{ flexShrink: 1 }}>
