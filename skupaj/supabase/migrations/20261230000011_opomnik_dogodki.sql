@@ -38,3 +38,4 @@ begin
 end;
 $$;
 revoke execute on function public.generate_event_reminders(timestamptz) from public, anon, authenticated;
+grant execute on function public.generate_event_reminders(timestamptz) to service_role;

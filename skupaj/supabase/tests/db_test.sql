@@ -452,3 +452,18 @@ select pg_temp.ok(public.generate_event_reminders(timestamptz '2030-01-14 12:00 
 select pg_temp.ok(public.generate_event_reminders(timestamptz '2030-01-14 18:00 Europe/Ljubljana') = 3, 'zdravje staršu pri katerem je otrok, nastop obema');
 select pg_temp.ok((select title = 'Jutri ob 15.30: zdravniški termin' from public.notifications where dedupe_key like 'event:%' and user_id = pg_temp.uid('mama@test.si') and body like 'Zobozdravnik%'), 'pri zdravju naslov brez podrobnosti');
 select pg_temp.ok(public.generate_event_reminders(timestamptz '2030-01-14 19:00 Europe/Ljubljana') = 0, 'opomnik za dogodek se ne ponovi');
+
+-- ---------------------------------------------------------------------------
+-- Naročnina na koledar
+-- ---------------------------------------------------------------------------
+select pg_temp.login('mama@test.si'); set role authenticated;
+select pg_temp.ok(length(public.calendar_feed_token(:'fam')) = 64, 'starš dobi skrivno povezavo do koledarja');
+select pg_temp.ok(public.calendar_feed_token(:'fam') = public.calendar_feed_token(:'fam'), 'povezava ostane ista');
+create temp table t_old as select public.calendar_feed_token(:'fam') t;
+select pg_temp.ok(public.calendar_feed_token(:'fam', true) <> (select t from t_old), 'nova povezava zamenja staro');
+select pg_temp.ok((select count(*) = 1 from public.calendar_feeds), 'starš vidi samo svojo povezavo');
+reset role;
+select pg_temp.ok((select count(*) = 3 from public.custody_days(:'fam', date '2030-01-20', date '2030-01-22')), 'dnevi bivanja za koledar');
+select pg_temp.ok(has_function_privilege('service_role', 'public.generate_event_reminders(timestamptz)', 'execute'), 'strežnik sme klicati opomnik za dogodke');
+select pg_temp.ok(has_function_privilege('service_role', 'public.custody_days(uuid, date, date)', 'execute'), 'strežnik sme brati dneve bivanja');
+select pg_temp.ok(not has_function_privilege('authenticated', 'public.custody_days(uuid, date, date)', 'execute'), 'uporabnik ne more brati dni bivanja tuje družine');

@@ -2,11 +2,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import AccessBanner from '@/components/AccessBanner';
+import CalendarFeedCard from '@/components/CalendarFeedCard';
 import { Badge, Button, Card, ErrorText, Eyebrow, H1, H2, P, Row, Screen } from '@/components/ui';
 import { pri } from '@/lib/sklon';
 import { useApp } from '@/lib/app-state';
 import { parentOn, visitTime, visitsOn } from '@/lib/custody';
-import { activitiesOn, driverFor, hhmm, useSchool } from '@/lib/sola';
+import { activitiesOn, driverFor, eventTitle, hhmm, useSchool } from '@/lib/sola';
 import { MONTHS, WEEKDAYS_SHORT, formatDay, formatTime, monthGrid, toIso, todayIso } from '@/lib/dates';
 import { holidayName } from '@/lib/holidays';
 import { markSeen } from '@/lib/seen';
@@ -222,7 +223,7 @@ export default function Koledar() {
         {selectedEvents.length === 0 && selectedVisits.length === 0 && activitiesOn(selected, school.activities).length === 0 && <P small muted>Ta dan ni dogodkov.</P>}
         {selectedEvents.map((e) => (
           <P key={e.id} small>
-            {formatTime(e.starts_at)} · {e.title}
+            {formatTime(e.starts_at)} · {eventTitle(e)}
             {e.responsible_id ? ` · ${memberName(e.responsible_id)}` : ''}
           </P>
         ))}
@@ -271,7 +272,7 @@ export default function Koledar() {
       {upcoming.map((e) => (
         <Card key={e.id}>
           <P>
-            {formatDay(toIso(new Date(e.starts_at)))} ob {formatTime(e.starts_at)} · {e.title}
+            {formatDay(toIso(new Date(e.starts_at)))} ob {formatTime(e.starts_at)} · {eventTitle(e)}
           </P>
           <P muted small>
             {[children.find((c) => c.id === e.child_id)?.name, e.location, e.responsible_id ? `pelje ${memberName(e.responsible_id)}` : '']
@@ -281,6 +282,7 @@ export default function Koledar() {
         </Card>
       ))}
       {canWrite && schedule && <Button variant="link" title="Spremeni urnik" onPress={() => router.push('/urnik')} />}
+      <CalendarFeedCard />
     </Screen>
   );
 }

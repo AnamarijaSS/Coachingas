@@ -105,3 +105,12 @@ export function useSchool(familyId: string | undefined) {
 
   return { ...data, loading, load };
 }
+
+/** Naslov dogodka za prikaz. Pri ocenjevanju je v naslovu shranjeno, kaj bo zajeto, zato ga sestavimo iz predmeta. */
+export function eventTitle(e: Pick<EventRow, 'title' | 'category' | 'subject'>): string {
+  if (e.category === 'test' && e.subject) {
+    const base = `Ocenjevanje: ${e.subject}`;
+    return e.title && e.title !== base ? `${base} (${e.title})` : base;
+  }
+  return e.title;
+}

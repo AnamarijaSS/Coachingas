@@ -8,3 +8,7 @@ verify_jwt = false
 [functions.obvestila]
 # Kliče jo načrtovano opravilo (cron) s skrivnostjo v glavi x-cron-secret.
 verify_jwt = false
+
+[functions.koledar]
+# Koledarji (Google, Apple) ne pošiljajo prijave; dostop daje skrivni žeton v povezavi.
+verify_jwt = false

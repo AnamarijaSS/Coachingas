@@ -11,7 +11,7 @@ import { parentOn, visitTime, visitsOn } from '@/lib/custody';
 import { addDays, formatDateTime, formatDay, formatTime, todayIso, toIso } from '@/lib/dates';
 import { formatEur, otherShareCents } from '@/lib/money';
 import { mislDneva } from '@/lib/misli';
-import { activitiesOn, driverFor, hhmm, inPrep, useSchool } from '@/lib/sola';
+import { activitiesOn, driverFor, eventTitle, hhmm, inPrep, useSchool } from '@/lib/sola';
 import { PUSH_SUPPORTED } from '@/lib/push';
 import { errorText, supabase } from '@/lib/supabase';
 import { colors, fonts, radius, shadow } from '@/lib/theme';
@@ -218,7 +218,7 @@ export default function Pregled() {
           />
         )}
         {events.map((e) => (
-          <Pill key={e.id} label={`${toIso(new Date(e.starts_at)) === today ? 'Danes' : 'Jutri'} ob ${formatTime(e.starts_at)}`} text={e.title} />
+          <Pill key={e.id} label={`${toIso(new Date(e.starts_at)) === today ? 'Danes' : 'Jutri'} ob ${formatTime(e.starts_at)}`} text={eventTitle(e)} />
         ))}
         {handover && children.length > 0 && (
           <Button variant="link" title="Kaj spakirati za predajo ›" onPress={() => router.push({ pathname: '/otrok/[id]', params: { id: children[0].id } })} />

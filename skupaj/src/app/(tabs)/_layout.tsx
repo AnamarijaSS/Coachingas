@@ -28,8 +28,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="sporocila" options={{ title: 'Sporočila', tabBarIcon: ({ color }) => <MessageIcon color={String(color)} /> }} />
         <Tabs.Screen name="stroski" options={{ title: 'Stroški', tabBarIcon: ({ color }) => <WalletIcon color={String(color)} /> }} />
       </Tabs.Protected>
-      {/* Staršem je kartoteka otrok pod »Več« in v hitrih povezavah; babica in strokovnjaki jo imajo v meniju. */}
-      <Tabs.Screen name="otroci" options={{ title: 'Otroci', href: privateVisible ? null : undefined, tabBarIcon: ({ color }) => <ChildrenIcon color={String(color)} /> }} />
+      {/* Staršem je kartoteka otrok pod »Več«; gumb v meniju je skrit, pot pa ostane (href: null bi pot onemogočil). */}
+      <Tabs.Screen name="otroci" options={{ title: 'Otroci', tabBarItemStyle: privateVisible ? { display: 'none' } : undefined, tabBarIcon: ({ color }) => <ChildrenIcon color={String(color)} /> }} />
       <Tabs.Screen name="vec" options={{ title: 'Več', tabBarIcon: ({ color }) => <MoreIcon color={String(color)} /> }} />
     </Tabs>
   );
