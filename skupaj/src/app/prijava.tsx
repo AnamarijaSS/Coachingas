@@ -147,7 +147,7 @@ export default function Prijava() {
             </Check>
             <Check label="Vklopi AI pomoč pri pisanju (neobvezno)." checked={aiOk} onChange={setAiOk}>
               <P small muted>
-                Pomaga, ko je težko najti prave besede, in prepiše račune ter obvestila vrtca. Besedilo obdela ponudnik Anthropic v ZDA, brez vašega imena in e-naslova, in ga ne uporablja za učenje. Izklopite jo lahko kadar koli.
+                Pomaga, ko je težko najti prave besede, in prepiše račune ter obvestila šole in vrtca. Besedilo obdela ponudnik Anthropic v ZDA, brez vašega imena in e-naslova, in ga ne uporablja za učenje. Izklopite jo lahko kadar koli.
               </P>
             </Check>
           </>

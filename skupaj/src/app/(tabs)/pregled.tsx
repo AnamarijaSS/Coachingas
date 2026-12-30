@@ -181,7 +181,7 @@ export default function Pregled() {
                 { label: 'Zamenjava dni', Icon: SwapIcon, href: '/zamenjava' },
                 { label: 'Ocenjevanje', Icon: BookIcon, href: { pathname: '/dogodek', params: { kind: 'test' } } },
                 { label: 'Dejavnost', Icon: BallIcon, href: '/dejavnost' },
-                { label: 'Obvestilo vrtca', Icon: NoteIcon, href: '/obvestilo' },
+                { label: 'Obvestilo šole, vrtca', Icon: NoteIcon, href: '/obvestilo' },
                 ...(children[0] ? [{ label: 'Kaj spakirati', Icon: BagIcon, href: { pathname: '/otrok/[id]', params: { id: children[0].id } } }] : []),
               ]
             : [

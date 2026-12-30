@@ -226,7 +226,7 @@ export default function Nastavitve() {
         <Card>
           <ToggleRow
             title="AI pomoč"
-            detail="Predlog mirnejšega sporočila, bistvo prejetega sporočila, branje računov in obvestil vrtca. AI samo predlaga; pošljete vedno vi. Z vklopom dovolite obdelavo pri ponudniku v ZDA."
+            detail="Predlog mirnejšega sporočila, bistvo prejetega sporočila, branje računov ter obvestil šole in vrtca. AI samo predlaga; pošljete vedno vi. Z vklopom dovolite obdelavo pri ponudniku v ZDA."
             value={prefs.ai_enabled}
             onChange={(v) => change({ ai_enabled: v })}
           />
