@@ -92,6 +92,7 @@ export const PRIVACY_SECTIONS: { title: string; items: string[] }[] = [
     "title": "Vaše pravice",
     "items": [
       "Pravica do dostopa, popravka, izbrisa, omejitve obdelave, prenosljivosti in ugovora. Sporočila lahko kadar koli izvozite v PDF.",
+      "Račun izbrišete sami v aplikaciji: Več › Izbris računa. Izbriše se takoj, skupaj z e-naslovom, imenom, nastavitvami in napravami za obvestila, plačana naročnina pa se prekliče. Če ste v družini sami, se izbriše tudi cela družina. Lahko pa pišete na info@anamarijaskof.com in račun izbrišemo v 30 dneh.",
       "Privolitev za AI pomoč ali za podatke o zdravju lahko kadar koli prekličete. Preklic ne vpliva na obdelavo pred njim.",
       "Izbrisa sporočil ne moremo izvesti, ker bi s tem posegli v zapis drugega starša. Kadar zahteva izbrisa velja tudi zanje, se odločimo za vsak primer posebej.",
       "Na zahtevo odgovorimo v enem mesecu. Pišite na info@anamarijaskof.com.",

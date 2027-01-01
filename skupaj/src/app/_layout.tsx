@@ -94,6 +94,7 @@ function Navigator() {
         <Stack.Screen name="izbris" options={{ ...header, title: 'Izbris računa' }} />
       </Stack.Protected>
       <Stack.Screen name="zasebnost" options={{ ...header, title: 'Politika zasebnosti' }} />
+      <Stack.Screen name="pomoc" options={{ ...header, title: 'Pomoč' }} />
       <Stack.Screen name="povabilo" />
     </Stack>
   );
