@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Button, Notice, P } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
+import { PAYMENTS_IN_APP } from '@/lib/payments';
 
 /** Koliko dni preizkusa je še ostalo in kaj se zgodi potem; po izteku opozorilo, da je dostop samo za branje. */
 export default function AccessBanner({ showTrial = false }: { showTrial?: boolean }) {
@@ -17,16 +18,25 @@ export default function AccessBanner({ showTrial = false }: { showTrial?: boolea
       <Notice tone={soon ? 'warn' : 'ok'}>
         <P small>
           {days === 1 ? 'Brezplačni preizkus se konča jutri.' : `Brezplačni preizkus traja še ${days} ${days === 2 ? 'dneva' : days <= 4 ? 'dnevi' : 'dni'}.`}{' '}
-          {soon
+          {soon && !PAYMENTS_IN_APP
+            ? 'Potem lahko zapise še naprej berete in izvozite.'
+            : soon
             ? `Če želite še naprej pisati, izberite paket${from ? ` (od ${from} € na leto)` : ''}. Če ne, vse zapise še naprej vidite in izvozite.`
             : 'Ničesar vam ne bomo zaračunali brez vaše odločitve.'}
         </P>
-        {soon && <Button title="Izberi paket" variant="secondary" onPress={() => router.push('/narocnina')} />}
+        {soon && PAYMENTS_IN_APP && <Button title="Izberi paket" variant="secondary" onPress={() => router.push('/narocnina')} />}
       </Notice>
     );
   }
 
   if (hasAccess) return null;
+  if (!PAYMENTS_IN_APP) {
+    return (
+      <Notice>
+        <P small>Preizkus se je končal, zato lahko zapise zdaj samo berete. Vse ostane shranjeno in vidno, izvoz deluje naprej.</P>
+      </Notice>
+    );
+  }
   return (
     <Notice>
       <P small>

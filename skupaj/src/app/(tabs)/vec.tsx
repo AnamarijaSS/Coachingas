@@ -7,7 +7,7 @@ import { unregisterPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-function LinkRow({ title, detail, href }: { title: string; detail?: string; href: '/otroci' | '/sola' | '/druzina' | '/narocnina' | '/izvoz' | '/urnik' | '/nastavitve' | '/zasebnost' }) {
+function LinkRow({ title, detail, href }: { title: string; detail?: string; href: '/otroci' | '/sola' | '/druzina' | '/narocnina' | '/izvoz' | '/urnik' | '/nastavitve' | '/zasebnost' | '/izbris' }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(href)} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.bgAlt }}>
       <Text style={{ fontSize: 16, color: colors.ink, fontWeight: '500' }}>{title} ›</Text>
@@ -38,6 +38,9 @@ export default function Vec() {
           await unregisterPush();
           await supabase.auth.signOut();
         }} />
+      <Card>
+        <LinkRow title="Izbris računa" detail="Trajno izbriše vaš račun in osebne podatke" href="/izbris" />
+      </Card>
       <P small muted>Nestalong · podatki so shranjeni v EU.</P>
     </Screen>
   );

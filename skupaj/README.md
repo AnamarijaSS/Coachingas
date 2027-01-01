@@ -127,7 +127,7 @@ Obvestila ne delujejo v Expo Go, potrebna je razvojna ali prava različica aplik
      --environment production --environment preview --environment development --visibility plaintext
    ```
 2. **Android** (Firebase je brezplačen):
-   1. V [Firebase konzoli](https://console.firebase.google.com) ustvarite projekt in dodajte Android aplikacijo s paketom `com.nestalong.app`.
+   1. V [Firebase konzoli](https://console.firebase.google.com) ustvarite projekt in dodajte Android aplikacijo s paketom `app.nestalong`.
    2. Prenesite `google-services.json` v mapo `skupaj/` in v `app.json` pod `android` dodajte `"googleServicesFile": "./google-services.json"`.
    3. **Project settings › Service accounts › Generate new private key** prenese ključ JSON. Ta ključ je skrivnost: ne shranjujte ga v git.
    4. `npx eas-cli credentials -p android` › production › **Google Service Account** › FCM V1 › naložite ključ JSON.

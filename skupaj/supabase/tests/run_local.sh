@@ -29,6 +29,8 @@ $PSQL -f "$DIR/../migrations/20261230000011_opomnik_dogodki.sql"
 $PSQL -f "$DIR/../migrations/20261230000012_koledar_naroc.sql"
 $PSQL -f "$DIR/../migrations/20261230000013_dejavnost_odpoved.sql"
 $PSQL -f "$DIR/../migrations/20261230000014_stalni_voznik.sql"
+$PSQL -f "$DIR/../migrations/20261230000015_zivo_stanje.sql"
+$PSQL -f "$DIR/../migrations/20270101000001_izbris_racuna.sql"
 $PSQL -t -f "$DIR/db_test.sql" 2>&1 | grep -E "NOTICE|ERROR|FATAL" | sed "s/^.*NOTICE:  //"
 echo "Vsi testi baze so uspeli."
 docker rm -f "$NAME" >/dev/null

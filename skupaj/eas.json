@@ -12,14 +12,32 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production"
+      "environment": "production",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "resourceClass": "m-medium"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "ZAMENJAJ-Z-APPLE-ID-APLIKACIJE",
+        "appleTeamId": "ZAMENJAJ-Z-TEAM-ID"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./google-play-kljuc.json",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
   }
 }

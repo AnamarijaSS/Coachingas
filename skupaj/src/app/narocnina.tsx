@@ -5,6 +5,7 @@ import { Platform, View } from 'react-native';
 import { Button, Card, Check, Chip, ErrorText, Field, H2, Notice, P, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { formatEur } from '@/lib/money';
+import { PAYMENTS_IN_APP } from '@/lib/payments';
 import { subscriptionText } from '@/lib/subscription-text';
 import type { FamilyStats, PlanId } from '@/lib/types';
 import { colors } from '@/lib/theme';
@@ -12,7 +13,6 @@ import { errorText, supabase } from '@/lib/supabase';
 
 // Apple zahteva nakup v aplikaciji za digitalne naročnine. Dokler ga ne dodamo,
 // na iPhonu plačilo ni ponujeno; naročnina, kupljena na spletu, velja tudi tam.
-const PAYMENTS_IN_APP = Platform.OS !== 'ios';
 
 async function openUrl(url: string) {
   if (Platform.OS === 'web') window.location.href = url;
@@ -128,7 +128,13 @@ export default function Narocnina() {
       ) : null}
       <ErrorText>{error}</ErrorText>
 
-      {!isComp && !isPaidActive && (
+      {!PAYMENTS_IN_APP && !hasAccess && (
+        <Card>
+          <P small>V tej aplikaciji naročnine ni mogoče kupiti. Zapise lahko še naprej berete in izvozite.</P>
+        </Card>
+      )}
+
+      {PAYMENTS_IN_APP && !isComp && !isPaidActive && (
         <>
           <H2>Izberite paket</H2>
           <Row>
@@ -164,15 +170,11 @@ export default function Narocnina() {
             </Check>
           )}
           <P small muted>Cene vključujejo DDV. Preklic je mogoč kadar koli; zapisi ostanejo vaši in jih lahko berete ter izvozite tudi brez naročnine.</P>
-          {PAYMENTS_IN_APP ? (
-            <Button title="Plačaj s kartico" onPress={() => invoke('create-checkout', 'pay')} loading={busy === 'pay'} />
-          ) : (
-            <P small>Naročnino uredite v spletni različici aplikacije. Ko je plačana, velja tudi na tem telefonu.</P>
-          )}
+          <Button title="Plačaj s kartico" onPress={() => invoke('create-checkout', 'pay')} loading={busy === 'pay'} />
         </>
       )}
 
-      {isPaidActive && isStripe && (
+      {PAYMENTS_IN_APP && isPaidActive && isStripe && (
         <P small muted>
           Naročnina se podaljša samodejno. Teden dni prej vas opomnimo. Paket zamenjate v portalu za plačila. Če jo prekličete, zapisi ostanejo vaši: berete in izvozite jih lahko kadar koli.
         </P>
@@ -186,7 +188,7 @@ export default function Narocnina() {
         />
       )}
 
-      {!isComp && (
+      {PAYMENTS_IN_APP && !isComp && (
         <Card>
           <H2>Darilna koda</H2>
           <P small muted>Če ste kodo prejeli od svetovalke, mediatorja ali v pilotnem programu, jo vpišite tukaj.</P>

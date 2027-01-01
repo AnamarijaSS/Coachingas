@@ -7,23 +7,34 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.nestalong.app",
+      "supportsTablet": false,
+      "bundleIdentifier": "app.nestalong",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "sl",
+        "CFBundleAllowMixedLocalizations": true,
+        "NSCameraUsageDescription": "Kamera je potrebna, da fotografirate račun ali potrdilo za strošek.",
+        "NSPhotoLibraryUsageDescription": "Dostop do fotografij je potreben, da priložite sliko računa ali potrdila k strošku."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#B4532B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.nestalong.app",
+      "package": "app.nestalong",
       "permissions": [
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -40,8 +51,29 @@
         {
           "color": "#B4552D"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Dostop do fotografij je potreben, da priložite sliko računa ali potrdila k strošku.",
+          "cameraPermission": "Kamera je potrebna, da fotografirate račun ali potrdilo za strošek.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F3EE"
+        }
       ]
     ],
-    "scheme": "nestalong"
+    "scheme": "nestalong",
+    "description": "Skupni koledar, sporočila z zapisom in stroški za starša, ki ne živita skupaj.",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

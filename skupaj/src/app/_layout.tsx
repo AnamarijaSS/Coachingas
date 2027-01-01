@@ -91,6 +91,7 @@ function Navigator() {
         <Stack.Screen name="druzina" options={{ ...header, title: 'Družina in povabila' }} />
         <Stack.Screen name="obvestilo" options={{ ...header, title: 'Obvestilo v koledar' }} />
         <Stack.Screen name="nastavitve" options={{ ...header, title: 'Obvestila in AI pomoč' }} />
+        <Stack.Screen name="izbris" options={{ ...header, title: 'Izbris računa' }} />
       </Stack.Protected>
       <Stack.Screen name="zasebnost" options={{ ...header, title: 'Politika zasebnosti' }} />
       <Stack.Screen name="povabilo" />

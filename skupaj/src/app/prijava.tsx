@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { PAYMENTS_IN_APP } from '@/lib/payments';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { Button, Card, Check, ErrorText, Eyebrow, Field, H1, Notice, P, Row, Screen } from '@/components/ui';
@@ -156,7 +157,9 @@ export default function Prijava() {
           <Notice>
             <P small>
               <Text style={{ fontWeight: '600' }}>Kako deluje plačilo. </Text>
-              Prvih 14 dni je brezplačnih, kartice ne potrebujete. Nato izberete letni paket za enega starša: Osnovni 79 €, Standard 119 € ali Premium 169 €.
+              {PAYMENTS_IN_APP
+                ? 'Prvih 14 dni je brezplačnih, kartice ne potrebujete. Nato izberete letni paket za enega starša: Osnovni 79 €, Standard 119 € ali Premium 169 €.'
+                : 'Prvih 14 dni je brezplačnih, kartice ne potrebujete. Za pisanje po preizkusu potrebujete letno naročnino, ki je v tej aplikaciji ni mogoče kupiti.'}
             </P>
             <P small>
               Če se ne odločite, vam ne zaračunamo ničesar in aplikacija ne izgine. Vse zapise še naprej vidite in izvozite, novih pa ne morete dodajati. Pred koncem preizkusa vas opomnimo.

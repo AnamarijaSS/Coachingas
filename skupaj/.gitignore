@@ -50,3 +50,10 @@ supabase/.temp/
 *firebase-adminsdk*.json
 service-account*.json
 deno.lock
+
+# Ključ za oddajo v Google Play: nikoli v git
+google-play-kljuc.json
+*.p8
+*.p12
+*.mobileprovision
+google-services.json

@@ -500,3 +500,9 @@ select pg_temp.ok(public.activity_driver((select id from public.recurring_activi
 insert into public.activity_drivers (activity_id, family_id, day, driver_id, set_by)
   values ((select id from public.recurring_activities where title = 'plavanje'), :'fam', date '2030-01-29', pg_temp.uid('mama@test.si'), pg_temp.uid('oce@test.si'));
 select pg_temp.ok(public.activity_driver((select id from public.recurring_activities where title = 'plavanje'), date '2030-01-29') = pg_temp.uid('mama@test.si'), 'dogovor za posamezen termin ima prednost pred stalnim voznikom');
+
+-- Izbris računa: nespremenljiv zapis ostane, razen ko strežnik izbriše družino brez drugih članov.
+select pg_temp.fails($$delete from public.messages where family_id = (select id from public.families limit 1)$$, 'sporočil brez purge ni mogoče brisati');
+select pg_temp.fails(format('select public.purge_family(%L::uuid, %L::uuid)', :'fam', pg_temp.uid('mama@test.si')), 'družine z drugimi člani ni mogoče izbrisati');
+select pg_temp.ok(not has_function_privilege('authenticated', 'public.purge_family(uuid, uuid)', 'execute'), 'prijavljen uporabnik ne more klicati purge_family');
+select pg_temp.ok(current_setting('nestalong.purge', true) is distinct from 'on', 'zastavica purge ni vklopljena po testih');
